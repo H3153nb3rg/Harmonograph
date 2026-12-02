@@ -11,7 +11,6 @@ public class Params {
   public static final String SCHEMA_VERSION = "1.0";
   public static final String SOFTWARE = "Harmonograph (Processing) 1.0";
   public static final String[] PEN_STYLES = { "colored", "rainbow", "analogue", "zebra", "yellow" };
-  public static final float[] BRIGHTNESS = { 0.1f, 0.2f, 1f, 2f, 3f }; // /10 /5 1x 2x 3x
   public static final String[] BLEND_MODES = { "normal", "add", "multiply" };
 
   public JSONObject json;
@@ -45,6 +44,9 @@ public class Params {
       // Vor 1.0 gab es kein Schema: Datei als 1.0 behandeln.
       json.setString("schemaVersion", SCHEMA_VERSION);
     }
+    // Helligkeit gibt es nicht mehr (nur eine Kurve pro Bild): Deckkraft reicht.
+    JSONObject oldPen = json.getJSONObject("pen");
+    if (oldPen != null) oldPen.remove("brightnessIndex");
     // Hier künftige Migrationen einhängen: if (v.equals("1.0")) { ...; v = "1.1"; }
     if (!json.hasKey("type")) json.setString("type", "harmonograph-preset");
     if (!json.hasKey("name")) json.setString("name", "ohne-name");
@@ -60,7 +62,6 @@ public class Params {
 
     JSONObject p = obj(json, "pen");
     if (!p.hasKey("style")) p.setString("style", "colored");
-    def(p, "brightnessIndex", 2);
     def(p, "strokeWidthRel", 0.0008);
     def(p, "alpha", 0.5);
     if (!p.hasKey("blendMode")) p.setString("blendMode", "normal");
@@ -110,9 +111,7 @@ public class Params {
   public String blendMode() { return pen().getString("blendMode", "normal"); }
 
   public float alphaFactor() {
-    int bi = pen().getInt("brightnessIndex", 2);
-    bi = Math.max(0, Math.min(BRIGHTNESS.length - 1, bi));
-    return (float) (pen().getDouble("alpha", 0.5) * BRIGHTNESS[bi]);
+    return (float) Math.max(0, Math.min(1, pen().getDouble("alpha", 0.5)));
   }
 
   public int exportSizePx() {

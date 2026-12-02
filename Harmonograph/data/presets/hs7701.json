@@ -53,7 +53,6 @@
   },
   "pen": {
     "style": "rainbow",
-    "brightnessIndex": 1,
     "palette": {
       "ref": "default-rainbow"
     },

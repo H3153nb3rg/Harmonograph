@@ -133,7 +133,7 @@ public class Library {
     int style = (int) Math.max(0, Math.min(Params.PEN_STYLES.length - 1, v[2]));
     JSONObject pen = new JSONObject();
     pen.setString("style", Params.PEN_STYLES[style]);
-    pen.setInt("brightnessIndex", (int) v[4]);
+    // Feld 5 (Helligkeit) wird nicht übernommen, es bleibt nur in rawHash.
     JSONObject pal = new JSONObject();
     pal.setString("ref", "default-" + Params.PEN_STYLES[style]);
     pen.setJSONObject("palette", pal);

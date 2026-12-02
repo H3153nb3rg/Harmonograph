@@ -388,8 +388,6 @@ void buildUI() {
   y = slider("machine.rightHand.arm2Extension", "Rechts Verlängerung", -500, 800, x, y, w, h) + dy;
 
   y = section("Stift und Farbe", x, y + 4);
-  y = slider("pen.brightnessIndex", "Helligkeit /10 /5 1x 2x 3x", 0, 4, x, y, w, h) + dy;
-  ((Slider) cp5.getController(nameOf("pen.brightnessIndex"))).setNumberOfTickMarks(5).snapToTickMarks(true).showTickMarks(false);
   y = slider("pen.alpha", "Deckkraft", 0, 1, x, y, w, h) + dy;
   y = slider("pen.strokeWidthRel", "Strichstärke (‰ der Kante)", 0.05f, 5, x, y, w, h) + dy;
   sliderDefs.get(nameOf("pen.strokeWidthRel"))[4] = "1000";
@@ -515,8 +513,7 @@ void controlEvent(ControlEvent ev) {
   if (sliderDefs.containsKey(name)) {
     String path = sliderDefs.get(name)[0];
     v /= parseFloat(sliderDefs.get(name)[4]);
-    if (path.equals("pen.brightnessIndex")) params.pen().setInt("brightnessIndex", round(v));
-    else params.set(path, v);
+    params.set(path, v);
     if (!path.startsWith("export.") && !path.startsWith("video.") && !path.equals("render.acceleration")) markDirty();
     return;
   }
