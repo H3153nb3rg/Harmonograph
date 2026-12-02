@@ -1,0 +1,2 @@
+{ "name": "default-analogue", "interpolation": "oklab", "mapping": "pathLength", "cycles": 6, "mirror": true, "phase": 0,
+  "stops": [ {"pos":0,"color":"#0077b6","alpha":1}, {"pos":0.5,"color":"#00b4d8","alpha":1}, {"pos":1,"color":"#90e0ef","alpha":1} ] }

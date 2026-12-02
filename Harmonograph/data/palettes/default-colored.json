@@ -1,0 +1,2 @@
+{ "name": "default-colored", "interpolation": "oklab", "mapping": "time", "cycles": 3, "mirror": false, "phase": 0,
+  "stops": [ {"pos":0,"color":"#ff4d6d","alpha":1}, {"pos":0.25,"color":"#ffb703","alpha":1}, {"pos":0.5,"color":"#4cc9f0","alpha":1}, {"pos":0.75,"color":"#9d4edd","alpha":1}, {"pos":1,"color":"#ff4d6d","alpha":1} ] }

@@ -1,0 +1,146 @@
+import processing.data.JSONArray;
+import processing.data.JSONObject;
+
+/**
+ * Parameter eines Bildes (Konzept Abschnitt 7, Schema 1.0).
+ *
+ * Das JSON-Objekt ist das eigentliche Modell: unbekannte Felder bleiben beim
+ * Laden und Speichern erhalten. Fehlende Abschnitte werden mit Standardwerten ergänzt.
+ */
+public class Params {
+  public static final String SCHEMA_VERSION = "1.0";
+  public static final String SOFTWARE = "Harmonograph (Processing) 1.0";
+  public static final String[] PEN_STYLES = { "colored", "rainbow", "analogue", "zebra", "yellow" };
+  public static final String[] BLEND_MODES = { "normal", "add", "multiply" };
+
+  public JSONObject json;
+
+  public Params(JSONObject json) {
+    this.json = json;
+    normalize();
+  }
+
+  public static Params defaults() {
+    return new Params(new JSONObject());
+  }
+
+  public Params copy() {
+    return new Params(JSONObject.parse(json.toString()));
+  }
+
+  public String name() { return json.getString("name", "ohne-name"); }
+  public void setName(String n) { json.setString("name", n); }
+
+  public JSONObject machine() { return json.getJSONObject("machine"); }
+  public JSONObject pen() { return json.getJSONObject("pen"); }
+  public JSONObject render() { return json.getJSONObject("render"); }
+  public JSONObject export() { return json.getJSONObject("export"); }
+  public JSONObject video() { return json.getJSONObject("video"); }
+
+  /** Ergänzt fehlende Felder und migriert ältere Schemas. */
+  public void normalize() {
+    String v = json.getString("schemaVersion", null);
+    if (v == null) {
+      // Vor 1.0 gab es kein Schema: Datei als 1.0 behandeln.
+      json.setString("schemaVersion", SCHEMA_VERSION);
+    }
+    // Helligkeit gibt es nicht mehr (nur eine Kurve pro Bild): Deckkraft reicht.
+    JSONObject oldPen = json.getJSONObject("pen");
+    if (oldPen != null) oldPen.remove("brightnessIndex");
+    // Hier künftige Migrationen einhängen: if (v.equals("1.0")) { ...; v = "1.1"; }
+    if (!json.hasKey("type")) json.setString("type", "harmonograph-preset");
+    if (!json.hasKey("name")) json.setString("name", "ohne-name");
+
+    JSONObject m = obj(json, "machine");
+    def(m, "canvasRotationRpm", 0.5);
+    JSONObject b = obj(m, "base");
+    def(b, "offsetX", 0); def(b, "offsetY", -500); def(b, "handDistance", 600);
+    JSONObject l = obj(m, "leftHand");
+    def(l, "speedRpm", 3); def(l, "arm1Length", 100); def(l, "arm2Length", 600); def(l, "offsetAngleDeg", 0);
+    JSONObject r = obj(m, "rightHand");
+    def(r, "speedRpm", -2); def(r, "arm1Length", 100); def(r, "arm2Length", 650); def(r, "arm2Extension", 50);
+
+    JSONObject p = obj(json, "pen");
+    if (!p.hasKey("style")) p.setString("style", "colored");
+    def(p, "strokeWidthRel", 0.0008);
+    def(p, "alpha", 0.5);
+    if (!p.hasKey("blendMode")) p.setString("blendMode", "normal");
+    if (!p.hasKey("palette")) {
+      JSONObject pal = new JSONObject();
+      pal.setString("ref", "default-" + p.getString("style"));
+      p.setJSONObject("palette", pal);
+    }
+
+    JSONObject rd = obj(json, "render");
+    if (!rd.hasKey("live")) rd.setBoolean("live", false);
+    def(rd, "acceleration", 500);
+    if (!rd.hasKey("cutOutsidePixels")) rd.setBoolean("cutOutsidePixels", false);
+    def(rd, "zoom", 1);
+    def(rd, "maxMinutes", 5000);
+    def(rd, "maxSegmentPx", 0.5);
+
+    JSONObject e = obj(json, "export");
+    def(e, "sizeCm", 42); def(e, "dpi", 360); def(e, "bitDepth", 16);
+    if (!e.hasKey("colorSpace")) e.setString("colorSpace", "sRGB");
+    if (!e.hasKey("background")) e.setString("background", "black");
+    def(e, "marginRel", 0.05);
+
+    JSONObject vd = obj(json, "video");
+    def(vd, "sizePx", 1080); def(vd, "fps", 30); def(vd, "durationSec", 30); def(vd, "holdSec", 3);
+    if (!vd.hasKey("showMachine")) vd.setBoolean("showMachine", false);
+  }
+
+  static JSONObject obj(JSONObject parent, String key) {
+    JSONObject o = parent.getJSONObject(key);
+    if (o == null) { o = new JSONObject(); parent.setJSONObject(key, o); }
+    return o;
+  }
+
+  static void def(JSONObject o, String key, double v) {
+    if (!o.hasKey(key)) {
+      if (v == Math.rint(v) && Math.abs(v) < 1e9) o.setInt(key, (int) v); else o.setDouble(key, v);
+    }
+  }
+
+  // ---- Bequeme Zugriffe ----
+  public boolean blackBackground() { return !"white".equals(export().getString("background", "black")); }
+  public double marginRel() { return export().getDouble("marginRel", 0.05); }
+  public double zoom() { return render().getDouble("zoom", 1); }
+  public boolean cut() { return render().getBoolean("cutOutsidePixels", false); }
+  public double strokeWidthRel() { return pen().getDouble("strokeWidthRel", 0.0008); }
+  public String blendMode() { return pen().getString("blendMode", "normal"); }
+
+  public float alphaFactor() {
+    return (float) Math.max(0, Math.min(1, pen().getDouble("alpha", 0.5)));
+  }
+
+  public int exportSizePx() {
+    double cm = export().getDouble("sizeCm", 42);
+    double dpi = export().getDouble("dpi", 360);
+    return (int) Math.round(cm / 2.54 * dpi);
+  }
+
+  public String toJSONString() { return json.toString(); }
+
+  /** Zahlenwert in einem Pfad wie "machine.leftHand.speedRpm" lesen. */
+  public double get(String path) {
+    String[] k = path.split("\\.");
+    JSONObject o = json;
+    for (int i = 0; i < k.length - 1; i++) o = o.getJSONObject(k[i]);
+    return o.getDouble(k[k.length - 1], 0);
+  }
+
+  /** Zahlenwert in einem Pfad setzen. */
+  public void set(String path, double v) {
+    String[] k = path.split("\\.");
+    JSONObject o = json;
+    for (int i = 0; i < k.length - 1; i++) o = obj(o, k[i]);
+    o.setDouble(k[k.length - 1], v);
+  }
+
+  static JSONArray arr(double... v) {
+    JSONArray a = new JSONArray();
+    for (double d : v) a.append(d);
+    return a;
+  }
+}

@@ -1,0 +1,2 @@
+{ "name": "ink", "interpolation": "rgb", "mapping": "speed", "cycles": 1, "mirror": false, "phase": 0,
+  "stops": [ {"pos":0,"color":"#1b1b1b","alpha":1}, {"pos":1,"color":"#5a5a5a","alpha":0.6} ] }

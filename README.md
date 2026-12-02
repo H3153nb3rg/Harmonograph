@@ -1,3 +1,62 @@
 # Harmonograph
 
-Processing-4-Sketch (Java), der eine Zeichenmaschine mit zwei Armen und drehender Zeichenfläche simuliert, nach dem Prinzip von htmlspirograph.com.
+Processing-4-Sketch (Java), der eine Zeichenmaschine mit zwei Armen und drehender Zeichenfläche simuliert, nach dem Prinzip von [htmlspirograph.com](https://htmlspirograph.com). Erweitert um parametrisierbare Farbpaletten, 16-Bit-PNG mit 360 dpi, SVG, MP4 des Zeichenvorgangs und eingebettete Parameter.
+
+![Bedienoberfläche](docs/screenshot.png)
+
+## Installation
+
+1. [Processing 4](https://processing.org/download) installieren.
+2. Über *Sketch > Bibliothek importieren > Bibliotheken verwalten* installieren:
+   - **ControlP5**
+   - **Video Export** (hamoid). Dafür muss [ffmpeg](https://ffmpeg.org) installiert sein; beim ersten Video fragt die Bibliothek nach dem Pfad zu ffmpeg.
+3. Ordner `Harmonograph/` in Processing öffnen und starten.
+4. Für Exporte mit 42 cm Kante braucht der Sketch rund 300 MB Arbeitsspeicher, bei 59,4 cm rund 600 MB. Falls Processing einen Speicherfehler meldet: *Datei > Einstellungen > Maximal verfügbaren Speicher erhöhen* auf 2048 MB.
+
+## Bedienung
+
+| Taste | Funktion |
+|---|---|
+| S | Speichern: PNG (16 Bit, 360 dpi) + SVG + JSON in `images/` |
+| V | MP4 des Zeichenvorgangs in `images/` |
+| R | Neu zeichnen (lädt auch Paletten neu) |
+| L | PNG, SVG oder JSON laden (Parameter werden aus den Metadaten gelesen) |
+| U | htmlspirograph-URL aus der Zwischenablage übernehmen |
+| M | Arme der Maschine einblenden |
+| O | Galeriebild des Presets halbtransparent überlagern (Abgleich mit dem Original) |
+
+Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Geometrie in voller Größe neu gerechnet (Standard 42 × 42 cm bei 360 dpi = 5953 × 5953 px). Geometrie und Strichstärke sind relativ zur Bildkante, deshalb sieht der Export aus wie die Vorschau.
+
+## Dateien
+
+- `images/harmonograph_<yyyyMMdd-HHmmss>_<preset>.png|svg|json|mp4` (Lokalzeit, bei Kollision `-2`)
+- PNG: 16 Bit RGB, `sRGB`-, `pHYs`- (360 dpi) und `iTXt`-Chunk `harmonograph:params` mit dem Parameter-JSON
+- SVG: Maße in mm, JSON in `<metadata>`
+- JSON: dieselben Parameter plus `exportInfo` (Pixelmaß, dpi, Kante, Renderdauer …)
+- Exportierte Parameter enthalten die aufgelöste Palette inline, jedes Bild ist damit für sich reproduzierbar.
+
+## Presets und Paletten
+
+- `data/presets/*.json`: 14 Galerie-Einträge von htmlspirograph.com (Schema 1.0). Die Zuordnung der 20 Hash-Felder zu den Parametern ist abgeleitet und **nicht am Original-Skript geprüft** (`source.mappingVerified: false`).
+- `data/palettes/*.json`: Farbstopps (`pos`, `color`, `alpha`), Interpolation `rgb|hsb|oklab`, Mapping `pathLength|time|angle|radius|speed|curvature`, `cycles`, `mirror`, `phase`. Eigene Paletten einfach als weitere Datei ablegen und *Neu zeichnen* drücken.
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `Harmonograph.pde` | Fenster, ControlP5-Oberfläche, Vorschau, Video |
+| `Params.java` | Parameter-JSON (Schema 1.0, Standardwerte, unbekannte Felder bleiben erhalten) |
+| `Machine.java` | Mechanik: Kurbeln, Gelenk (Kreisschnitt), Stift, drehende Zeichenfläche, Periode |
+| `PathTracer.java` | Kurve mit adaptiver Schrittweite (höchstens 0,5 px pro Segment) |
+| `Analysis.java` | auflösungsunabhängige Voranalyse (Maßstab, Länge, Geschwindigkeit) |
+| `Palette.java` | Paletten, Farbräume, Farbtabelle |
+| `Raster16.java` | eigener Rasterizer mit 16 Bit pro Kanal (Vorschau, PNG und Video nutzen ihn gleichermaßen) |
+| `Drawing.java` | verbindet Pfad, Palette und Rasterizer |
+| `PngIO.java` | 16-Bit-PNG-Writer mit Chunks, Metadaten-Leser |
+| `SvgWriter.java` | SVG mit Farbgruppen und Douglas-Peucker |
+| `Exporter.java` | Export in voller Größe, Dateinamen, Sidecar-JSON |
+| `Library.java` | Presets, Paletten, Laden aus Dateien, Import von htmlspirograph-URLs |
+
+## Lizenz
+
+Nur zur privaten Nutzung, als Basis für Erweiterungen und Selbstdruck. Die Vorlage „HTML SPIROGRAPH 1.2“ stammt von Abel Vincze; die Galerie-Presets von den jeweiligen Einsendern.

@@ -1,0 +1,2 @@
+{ "name": "ocean", "interpolation": "oklab", "mapping": "angle", "cycles": 2, "mirror": true, "phase": 0,
+  "stops": [ {"pos":0,"color":"#03045e","alpha":1}, {"pos":0.5,"color":"#0096c7","alpha":1}, {"pos":1,"color":"#caf0f8","alpha":1} ] }

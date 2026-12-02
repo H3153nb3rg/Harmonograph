@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1.0",
+  "type": "harmonograph-preset",
+  "name": "hs7768",
+  "source": {
+    "site": "htmlspirograph.com",
+    "galleryImage": "https://htmlspirograph.com/uploads/hs7768.jpg",
+    "url": "https://htmlspirograph.com/#0,500,0,0,1,1.84,-90,-211,310,-4.1,77,266,4.6,86,278,74,301,0,1,1062",
+    "rawHash": [
+      0,
+      500,
+      0,
+      0,
+      1,
+      1.84,
+      -90,
+      -211,
+      310,
+      -4.1,
+      77,
+      266,
+      4.6,
+      86,
+      278,
+      74,
+      301,
+      0,
+      1,
+      1062
+    ],
+    "mappingVerified": false,
+    "copyright": "(C) 2021 HTML SPIROGRAPH 1.2, Abel Vincze; gallery drawing by its submitter"
+  },
+  "machine": {
+    "canvasRotationRpm": 1.84,
+    "base": {
+      "offsetX": -90,
+      "offsetY": -211,
+      "handDistance": 310
+    },
+    "leftHand": {
+      "speedRpm": -4.1,
+      "arm1Length": 77,
+      "arm2Length": 266,
+      "offsetAngleDeg": 301
+    },
+    "rightHand": {
+      "speedRpm": 4.6,
+      "arm1Length": 86,
+      "arm2Length": 278,
+      "arm2Extension": 74
+    }
+  },
+  "pen": {
+    "style": "colored",
+    "palette": {
+      "ref": "default-colored"
+    },
+    "strokeWidthRel": 0.0008
+  },
+  "render": {
+    "live": false,
+    "acceleration": 500,
+    "cutOutsidePixels": false
+  },
+  "unmapped": {
+    "f18": 0,
+    "f19": 1,
+    "f20": 1062
+  },
+  "export": {
+    "sizeCm": 42,
+    "dpi": 360,
+    "bitDepth": 16,
+    "colorSpace": "sRGB",
+    "background": "black",
+    "marginRel": 0.05
+  },
+  "video": {
+    "sizePx": 1080,
+    "fps": 30,
+    "durationSec": 30,
+    "holdSec": 3,
+    "showMachine": false
+  }
+}

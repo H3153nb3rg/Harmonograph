@@ -1,0 +1,2 @@
+{ "name": "sunset", "interpolation": "oklab", "mapping": "radius", "cycles": 1, "mirror": false, "phase": 0,
+  "stops": [ {"pos":0,"color":"#ffe66d","alpha":1}, {"pos":0.4,"color":"#ff6b35","alpha":1}, {"pos":0.75,"color":"#c1121f","alpha":1}, {"pos":1,"color":"#3a0ca3","alpha":1} ] }
