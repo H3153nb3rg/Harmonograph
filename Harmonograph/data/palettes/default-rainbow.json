@@ -1,0 +1,2 @@
+{ "name": "default-rainbow", "interpolation": "hsb", "mapping": "pathLength", "cycles": 12, "mirror": false, "phase": 0,
+  "stops": [ {"pos":0,"color":"#ff0000","alpha":1}, {"pos":0.3333,"color":"#00ff00","alpha":1}, {"pos":0.6667,"color":"#0000ff","alpha":1}, {"pos":1,"color":"#ff0000","alpha":1} ] }

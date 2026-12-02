@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "1.0",
+  "type": "harmonograph-preset",
+  "name": "hs7575",
+  "source": {
+    "site": "htmlspirograph.com",
+    "galleryImage": "https://htmlspirograph.com/uploads/hs7575.jpg",
+    "url": "https://htmlspirograph.com/#0,50,4,1,1,0.8,-66,-200,260,2,40,222,-0.008333333333333333,100,288,30,286,0,1,10",
+    "rawHash": [
+      0,
+      50,
+      4,
+      1,
+      1,
+      0.8,
+      -66,
+      -200,
+      260,
+      2,
+      40,
+      222,
+      -0.008333333333333333,
+      100,
+      288,
+      30,
+      286,
+      0,
+      1,
+      10
+    ],
+    "mappingVerified": false,
+    "copyright": "(C) 2021 HTML SPIROGRAPH 1.2, Abel Vincze; gallery drawing by its submitter"
+  },
+  "machine": {
+    "canvasRotationRpm": 0.8,
+    "base": {
+      "offsetX": -66,
+      "offsetY": -200,
+      "handDistance": 260
+    },
+    "leftHand": {
+      "speedRpm": 2,
+      "arm1Length": 40,
+      "arm2Length": 222,
+      "offsetAngleDeg": 286
+    },
+    "rightHand": {
+      "speedRpm": -0.008333333333333333,
+      "arm1Length": 100,
+      "arm2Length": 288,
+      "arm2Extension": 30
+    }
+  },
+  "pen": {
+    "style": "yellow",
+    "brightnessIndex": 1,
+    "palette": {
+      "ref": "default-yellow"
+    },
+    "strokeWidthRel": 0.0008
+  },
+  "render": {
+    "live": false,
+    "acceleration": 50,
+    "cutOutsidePixels": true
+  },
+  "unmapped": {
+    "f18": 0,
+    "f19": 1,
+    "f20": 10
+  },
+  "export": {
+    "sizeCm": 42,
+    "dpi": 360,
+    "bitDepth": 16,
+    "colorSpace": "sRGB",
+    "background": "black",
+    "marginRel": 0.05
+  },
+  "video": {
+    "sizePx": 1080,
+    "fps": 30,
+    "durationSec": 30,
+    "holdSec": 3,
+    "showMachine": false
+  }
+}

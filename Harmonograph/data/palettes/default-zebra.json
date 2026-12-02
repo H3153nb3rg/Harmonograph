@@ -1,0 +1,2 @@
+{ "name": "default-zebra", "interpolation": "rgb", "mapping": "time", "cycles": 40, "mirror": false, "phase": 0,
+  "stops": [ {"pos":0,"color":"#ffffff","alpha":1}, {"pos":0.5,"color":"#ffffff","alpha":1}, {"pos":0.5,"color":"#505050","alpha":1}, {"pos":1,"color":"#505050","alpha":1} ] }
