@@ -1,72 +1,69 @@
 {
   "schemaVersion": "1.0",
   "type": "harmonograph-preset",
-  "name": "hs7655",
+  "name": "hs7692",
   "source": {
     "site": "htmlspirograph.com",
-    "galleryImage": "https://htmlspirograph.com/uploads/hs7655.jpg",
-    "url": "https://htmlspirograph.com/#1,1,4,0,1,2,0,0,478,5,62,308,5,126,360,48,286,0,1,268",
+    "galleryImage": "https://htmlspirograph.com/uploads/hs7692.jpg",
+    "url": "https://htmlspirograph.com/#1,100,3,0,1,0.01,-75,-208,289,0,131,256,2,62,296,95,29,0,1,1235",
     "rawHash": [
       1,
-      1,
-      4,
+      100,
+      3,
       0,
       1,
+      0.01,
+      -75,
+      -208,
+      289,
+      0,
+      131,
+      256,
       2,
-      0,
-      0,
-      478,
-      5,
       62,
-      308,
-      5,
-      126,
-      360,
-      48,
-      286,
+      296,
+      95,
+      29,
       0,
       1,
-      268
+      1235
     ],
-    "mappingVerified": false,
+    "mappingVerified": true,
+    "hashVersion": 1,
+    "checksum": 1235,
     "copyright": "(C) 2021 HTML SPIROGRAPH 1.2, Abel Vincze; gallery drawing by its submitter"
   },
   "machine": {
-    "canvasRotationRpm": 2,
+    "canvasRotationRpm": 0.01,
     "base": {
-      "offsetX": 0,
-      "offsetY": 0,
-      "handDistance": 478
+      "offsetX": -75,
+      "offsetY": -208,
+      "handDistance": 289
     },
     "leftHand": {
-      "speedRpm": 5,
-      "arm1Length": 62,
-      "arm2Length": 308,
-      "offsetAngleDeg": 286
+      "speedRpm": 0,
+      "arm1Length": 131,
+      "arm2Length": 256,
+      "offsetAngleDeg": 29
     },
     "rightHand": {
-      "speedRpm": 5,
-      "arm1Length": 126,
-      "arm2Length": 360,
-      "arm2Extension": 48
+      "speedRpm": 2,
+      "arm1Length": 62,
+      "arm2Length": 296,
+      "arm2Extension": 95
     }
   },
   "pen": {
-    "style": "yellow",
+    "style": "analogue",
     "palette": {
-      "ref": "default-yellow"
+      "ref": "default-analogue"
     },
     "strokeWidthRel": 0.0008
   },
   "render": {
     "live": true,
-    "acceleration": 1,
+    "acceleration": 100,
     "cutOutsidePixels": false
-  },
-  "unmapped": {
-    "f18": 0,
-    "f19": 1,
-    "f20": 268
   },
   "export": {
     "sizeCm": 42,

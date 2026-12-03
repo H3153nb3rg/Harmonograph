@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "1.0",
+  "type": "harmonograph-preset",
+  "name": "hs7681",
+  "source": {
+    "site": "htmlspirograph.com",
+    "galleryImage": "https://htmlspirograph.com/uploads/hs7681.jpg",
+    "url": "https://htmlspirograph.com/#0,500,0,0,1,0.13,-9,-355,316,2,30,224,4.6,27,259,90,130,0,1,161",
+    "rawHash": [
+      0,
+      500,
+      0,
+      0,
+      1,
+      0.13,
+      -9,
+      -355,
+      316,
+      2,
+      30,
+      224,
+      4.6,
+      27,
+      259,
+      90,
+      130,
+      0,
+      1,
+      161
+    ],
+    "mappingVerified": true,
+    "hashVersion": 1,
+    "checksum": 161,
+    "copyright": "(C) 2021 HTML SPIROGRAPH 1.2, Abel Vincze; gallery drawing by its submitter"
+  },
+  "machine": {
+    "canvasRotationRpm": 0.13,
+    "base": {
+      "offsetX": -9,
+      "offsetY": -355,
+      "handDistance": 316
+    },
+    "leftHand": {
+      "speedRpm": 2,
+      "arm1Length": 30,
+      "arm2Length": 224,
+      "offsetAngleDeg": 130
+    },
+    "rightHand": {
+      "speedRpm": 4.6,
+      "arm1Length": 27,
+      "arm2Length": 259,
+      "arm2Extension": 90
+    }
+  },
+  "pen": {
+    "style": "colored",
+    "palette": {
+      "ref": "default-colored"
+    },
+    "strokeWidthRel": 0.0008
+  },
+  "render": {
+    "live": false,
+    "acceleration": 500,
+    "cutOutsidePixels": false
+  },
+  "export": {
+    "sizeCm": 42,
+    "dpi": 360,
+    "bitDepth": 16,
+    "colorSpace": "sRGB",
+    "background": "black",
+    "marginRel": 0.05
+  },
+  "video": {
+    "sizePx": 1080,
+    "fps": 30,
+    "durationSec": 30,
+    "holdSec": 3,
+    "showMachine": false
+  }
+}

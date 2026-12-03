@@ -36,7 +36,7 @@ public class Drawing {
   }
 
   public double px(double x) { return size / 2.0 + x * scale; }
-  public double py(double y) { return size / 2.0 - y * scale; }
+  public double py(double y) { return size / 2.0 + y * scale; } // y nach unten wie im Original
 
   public boolean isDone() { return tracer.isDone(); }
   public double progress() { return tracer.progress(); }

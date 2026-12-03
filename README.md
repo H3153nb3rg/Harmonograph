@@ -24,6 +24,7 @@ Processing-4-Sketch (Java), der eine Zeichenmaschine mit zwei Armen und drehende
 | U | htmlspirograph-URL aus der Zwischenablage übernehmen |
 | M | Arme der Maschine einblenden |
 | O | Galeriebild des Presets halbtransparent überlagern (Abgleich mit dem Original) |
+| Z | Zufallsmaschine (Randomizer D des Originals); Stift, Palette und Export bleiben |
 
 Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Geometrie in voller Größe neu gerechnet (Standard 42 × 42 cm bei 360 dpi = 5953 × 5953 px). Geometrie und Strichstärke sind relativ zur Bildkante, deshalb sieht der Export aus wie die Vorschau.
 
@@ -37,7 +38,8 @@ Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Ge
 
 ## Presets und Paletten
 
-- `data/presets/*.json`: 14 Galerie-Einträge von htmlspirograph.com (Schema 1.0). Die Zuordnung der 20 Hash-Felder zu den Parametern ist abgeleitet und **nicht am Original-Skript geprüft** (`source.mappingVerified: false`).
+- `data/presets/*.json`: alle 100 Galerie-Einträge, die im Quelltext von htmlspirograph.com stehen (hs7670 bis hs7769, Schema 1.0). Die Zuordnung der 20 Hash-Felder ist am Original-Skript geprüft (`source.mappingVerified: true`): live, Beschleunigung, Stift, Cut, Helligkeit, Canvas-Drehung, Basis X/Y, Handabstand, links Drehzahl/Arm 1/Arm 2, rechts Drehzahl/Arm 1/Arm 2/Verlängerung, linker Startwinkel, reserviert, Hash-Version, Prüfsumme.
+- Drehzahlen: Das Original dreht pro Rechenschritt um `speedRpm` Grad (die Seite zeigt den Wert ×10 als „RPM“). Für die Form zählt nur das Verhältnis, deshalb werden die Werte unverändert übernommen. Die Mechanik (`Machine.java`) liefert für alle 100 Presets dieselben Punkte wie das Original.
 - `data/palettes/*.json`: Farbstopps (`pos`, `color`, `alpha`), Interpolation `rgb|hsb|oklab`, Mapping `pathLength|time|angle|radius|speed|curvature`, `cycles`, `mirror`, `phase`. Eigene Paletten einfach als weitere Datei ablegen und *Neu zeichnen* drücken.
 
 ## Aufbau
@@ -56,6 +58,7 @@ Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Ge
 | `SvgWriter.java` | SVG mit Farbgruppen und Douglas-Peucker |
 | `Exporter.java` | Export in voller Größe, Dateinamen, Sidecar-JSON |
 | `Library.java` | Presets, Paletten, Laden aus Dateien, Import von htmlspirograph-URLs |
+| `Randomizer.java` | Zufallsmaschine, portiert aus dem Original (Variante D) |
 
 ## Lizenz
 

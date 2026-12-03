@@ -26,7 +26,7 @@ public class SvgWriter {
     long n = 0;
     double lastX = 0, lastY = 0;
     while (pt.next()) {
-      double x = sizeMm / 2 + pt.x * scale, y = sizeMm / 2 - pt.y * scale;
+      double x = sizeMm / 2 + pt.x * scale, y = sizeMm / 2 + pt.y * scale; // y nach unten wie im Original
       if (!pt.connected) {
         emit(groups, runLevel, run, runN, tolMm);
         runN = 0; runLevel = -1;
