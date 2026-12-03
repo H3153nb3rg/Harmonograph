@@ -33,6 +33,7 @@ Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Ge
 - `images/harmonograph_<yyyyMMdd-HHmmss>_<preset>.png|svg|json|mp4` (Lokalzeit, bei Kollision `-2`)
 - PNG: 16 Bit RGB, `sRGB`-, `pHYs`- (360 dpi) und `iTXt`-Chunk `harmonograph:params` mit dem Parameter-JSON
 - SVG: Maße in mm, JSON in `<metadata>`
+- SVG Mono (Schalter im Export-Bereich, `export.svgMono`): SVG einfarbig schwarz auf weiß, ein Pfad, volle Deckkraft; PNG bleibt farbig
 - JSON: dieselben Parameter plus `exportInfo` (Pixelmaß, dpi, Kante, Renderdauer …)
 - Exportierte Parameter enthalten die aufgelöste Palette inline, jedes Bild ist damit für sich reproduzierbar.
 

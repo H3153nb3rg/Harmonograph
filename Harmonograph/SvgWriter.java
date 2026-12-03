@@ -6,6 +6,8 @@ import java.util.Locale;
  * Eigener SVG-Writer (Konzept 6.2): Einheiten in mm, Kurve in Gruppen gleicher
  * Farbe zerlegt (256 Stufen), je Farbe ein &lt;path&gt;, vereinfacht mit
  * Douglas-Peucker. Parameter-JSON steht in &lt;metadata&gt;.
+ * Mit export.svgMono entsteht ein einziger schwarzer, deckender Pfad auf weißem
+ * Grund (z. B. für Plotter), Palette, Hintergrund und Mischmodus werden ignoriert.
  */
 public class SvgWriter {
   public static final String NS = "https://github.com/H3153nb3rg/Harmonograph";
@@ -19,6 +21,7 @@ public class SvgWriter {
     PathTracer pt = new PathTracer(m, a.period, 0.1 / scale);
     StringBuilder[] groups = new StringBuilder[LEVELS];
     float af = params.alphaFactor();
+    boolean mono = params.svgMono();
 
     double[] run = new double[1 << 12];
     int runN = 0;
@@ -31,7 +34,7 @@ public class SvgWriter {
         emit(groups, runLevel, run, runN, tolMm);
         runN = 0; runLevel = -1;
       } else {
-        int level = pal.index(Drawing.mappingValue(pal.mapping, pt, a)) * LEVELS / Palette.LUT_SIZE;
+        int level = mono ? 0 : pal.index(Drawing.mappingValue(pal.mapping, pt, a)) * LEVELS / Palette.LUT_SIZE;
         if (level != runLevel) {
           emit(groups, runLevel, run, runN, tolMm);
           runN = 0; runLevel = level;
@@ -45,9 +48,9 @@ public class SvgWriter {
     }
     emit(groups, runLevel, run, runN, tolMm);
 
-    boolean black = params.blackBackground();
+    boolean black = !mono && params.blackBackground();
     String blend = params.blendMode();
-    String mix = "add".equals(blend) ? "plus-lighter" : "multiply".equals(blend) ? "multiply" : null;
+    String mix = mono ? null : "add".equals(blend) ? "plus-lighter" : "multiply".equals(blend) ? "multiply" : null;
     double sw = params.strokeWidthRel() * sizeMm;
 
     try (Writer w = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8), 1 << 20)) {
@@ -69,7 +72,13 @@ public class SvgWriter {
       w.write(String.format(Locale.ROOT,
         "<g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"%s\"%s%s>\n",
         num(sw), clip, mix != null ? " style=\"isolation:isolate\"" : ""));
-      for (int lv = 0; lv < LEVELS; lv++) {
+      if (mono) {
+        if (groups[0] != null) {
+          w.write("<path stroke=\"#000000\" d=\"");
+          w.append(groups[0]);
+          w.write("\"/>\n");
+        }
+      } else for (int lv = 0; lv < LEVELS; lv++) {
         if (groups[lv] == null) continue;
         int k = (lv * Palette.LUT_SIZE / LEVELS) * 4;
         float[] l = pal.lut;
