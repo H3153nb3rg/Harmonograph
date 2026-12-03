@@ -408,7 +408,7 @@ void buildUI() {
   y = slider("export.dpi", "dpi", 72, 600, x, y, w, h) + dy;
   y = slider("export.marginRel", "Rand (rel.)", 0, 0.3f, x, y, w, h) + dy;
   y = slider("video.durationSec", "Video Dauer (s)", 3, 120, x, y, w, h) + dy;
-  y = toggleRow(new String[] { "video.showMachine" }, new String[] { "Arme im Video" }, x, y) + 6;
+  y = toggleRow(new String[] { "video.showMachine", "export.svgMono" }, new String[] { "Arme im Video", "SVG Mono" }, x, y) + 6;
 
   int bw = 92;
   button("btnRedraw", "Neu zeichnen", x, y, bw);
@@ -528,7 +528,7 @@ void controlEvent(ControlEvent ev) {
     else {
       String[] k = path.split("\\.");
       params.json.getJSONObject(k[0]).setBoolean(k[1], on);
-      if (!path.startsWith("video.")) markDirty();
+      if (!path.startsWith("video.") && !path.startsWith("export.")) markDirty();
     }
     return;
   }

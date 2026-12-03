@@ -83,6 +83,7 @@ public class Params {
     def(e, "sizeCm", 42); def(e, "dpi", 360); def(e, "bitDepth", 16);
     if (!e.hasKey("colorSpace")) e.setString("colorSpace", "sRGB");
     if (!e.hasKey("background")) e.setString("background", "black");
+    if (!e.hasKey("svgMono")) e.setBoolean("svgMono", false);
     def(e, "marginRel", 0.05);
 
     JSONObject vd = obj(json, "video");
@@ -104,6 +105,8 @@ public class Params {
 
   // ---- Bequeme Zugriffe ----
   public boolean blackBackground() { return !"white".equals(export().getString("background", "black")); }
+  /** SVG einfarbig: schwarzer Strich auf weißem Grund, unabhängig von Palette und Hintergrund. */
+  public boolean svgMono() { return export().getBoolean("svgMono", false); }
   public double marginRel() { return export().getDouble("marginRel", 0.05); }
   public double zoom() { return render().getDouble("zoom", 1); }
   public boolean cut() { return render().getBoolean("cutOutsidePixels", false); }
