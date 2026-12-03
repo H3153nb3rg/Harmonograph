@@ -1,54 +1,56 @@
 {
   "schemaVersion": "1.0",
   "type": "harmonograph-preset",
-  "name": "hs7544",
+  "name": "hs7709",
   "source": {
     "site": "htmlspirograph.com",
-    "galleryImage": "https://htmlspirograph.com/uploads/hs7544.jpg",
-    "url": "https://htmlspirograph.com/#0,500,0,1,1,0.01,30,-700,1174,3,120,860,-5,100,1050,75,0,0,1,750",
+    "galleryImage": "https://htmlspirograph.com/uploads/hs7709.jpg",
+    "url": "https://htmlspirograph.com/#0,500,0,1,1,-0.9,92,-495,580,2.7,134,527,0.01111111111111111,147,586,11,295,0,1,1487",
     "rawHash": [
       0,
       500,
       0,
       1,
       1,
-      0.01,
-      30,
-      -700,
-      1174,
-      3,
-      120,
-      860,
-      -5,
-      100,
-      1050,
-      75,
-      0,
+      -0.9,
+      92,
+      -495,
+      580,
+      2.7,
+      134,
+      527,
+      0.01111111111111111,
+      147,
+      586,
+      11,
+      295,
       0,
       1,
-      750
+      1487
     ],
-    "mappingVerified": false,
+    "mappingVerified": true,
+    "hashVersion": 1,
+    "checksum": 1487,
     "copyright": "(C) 2021 HTML SPIROGRAPH 1.2, Abel Vincze; gallery drawing by its submitter"
   },
   "machine": {
-    "canvasRotationRpm": 0.01,
+    "canvasRotationRpm": -0.9,
     "base": {
-      "offsetX": 30,
-      "offsetY": -700,
-      "handDistance": 1174
+      "offsetX": 92,
+      "offsetY": -495,
+      "handDistance": 580
     },
     "leftHand": {
-      "speedRpm": 3,
-      "arm1Length": 120,
-      "arm2Length": 860,
-      "offsetAngleDeg": 0
+      "speedRpm": 2.7,
+      "arm1Length": 134,
+      "arm2Length": 527,
+      "offsetAngleDeg": 295
     },
     "rightHand": {
-      "speedRpm": -5,
-      "arm1Length": 100,
-      "arm2Length": 1050,
-      "arm2Extension": 75
+      "speedRpm": 0.01111111111111111,
+      "arm1Length": 147,
+      "arm2Length": 586,
+      "arm2Extension": 11
     }
   },
   "pen": {
@@ -62,11 +64,6 @@
     "live": false,
     "acceleration": 500,
     "cutOutsidePixels": true
-  },
-  "unmapped": {
-    "f18": 0,
-    "f19": 1,
-    "f20": 750
   },
   "export": {
     "sizeCm": 42,

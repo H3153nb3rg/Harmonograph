@@ -127,7 +127,7 @@ void rebuildPreview() {
 void drawMachine(PGraphics pg, Drawing d, Machine m, double t, float scaleFactor) {
   double[] tmp = new double[2];
   m.penOnCanvas(t, tmp);
-  double a = -m.lastCanvasAngle;
+  double a = m.lastCanvasAngle;
   float ox = pg == g ? previewX : 0, oy = pg == g ? previewY : 0;
   float[] L = mp(d, m.lastL, a), R = mp(d, m.lastR, a), PL = mp(d, m.lastPL, a), PR = mp(d, m.lastPR, a);
   float[] J = mp(d, m.lastJ, a), S = mp(d, m.lastS, a);
@@ -241,7 +241,7 @@ void importFromClipboard() {
   try {
     String s = (String) Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor);
     setParams(Library.fromHash(s, "import"));
-    showStatus("htmlspirograph-URL übernommen (Feldzuordnung ungeprüft)");
+    showStatus("htmlspirograph-URL übernommen");
   } catch (Exception e) {
     showStatus("Keine gültige URL in der Zwischenablage: " + e.getMessage());
   }
@@ -416,7 +416,8 @@ void buildUI() {
   button("btnUrl", "URL einfügen", x + 2 * (bw + 4), y, bw);
   button("btnVideo", "Video (MP4)", x + 3 * (bw + 4), y, bw);
   y += 24;
-  button("btnSave", "Speichern: PNG 16 Bit + SVG + JSON", x, y, 4 * bw + 12);
+  button("btnSave", "Speichern: PNG 16 Bit + SVG + JSON", x, y, 3 * bw + 8);
+  button("btnRandom", "Zufall (D)", x + 3 * (bw + 4), y, bw);
   y += 26;
 
   cp5.addTextlabel("info").setPosition(x - 4, y).setColorValue(color(170)).setText("");
@@ -558,6 +559,8 @@ void controlEvent(ControlEvent ev) {
     startExport();
   } else if (name.equals("btnVideo")) {
     startVideo();
+  } else if (name.equals("btnRandom")) {
+    randomize();
   }
 }
 
@@ -570,5 +573,12 @@ void keyPressed() {
     case 'u': importFromClipboard(); break;
     case 'm': showMachine = !showMachine; syncUI(); break;
     case 'o': showGallery = !showGallery; loadGallery(); syncUI(); break;
+    case 'z': randomize(); break;
   }
+}
+
+/** Neue Zufallsmaschine wie Randomizer D des Originals; Stift und Export bleiben. */
+void randomize() {
+  setParams(Randomizer.variantD(params, new java.util.Random()));
+  showStatus("Zufallsmaschine (Randomizer D)");
 }

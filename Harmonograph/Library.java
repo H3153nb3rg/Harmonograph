@@ -91,7 +91,10 @@ public class Library {
 
   /**
    * htmlspirograph-URL (oder nur der Hash) in Parameter umwandeln.
-   * Feldzuordnung laut Konzept Abschnitt 2, nicht am Original-Skript geprüft.
+   * Feldzuordnung am Quelltext der Seite geprüft (updateHash/parseHash):
+   * live, acceleration, colormode, cutpixels, brightness, Crota, HBx, HBy, Hdist,
+   * Lrota, Larm1, Larm2, Rrota, Rarm1, Rarm2, Ext, handlrot, 0 (reserviert),
+   * Hash-Version, Prüfsumme.
    */
   public static Params fromHash(String urlOrHash, String name) {
     String h = urlOrHash.trim();
@@ -112,7 +115,7 @@ public class Library {
     JSONArray raw = new JSONArray();
     for (double d : v) raw.append(d);
     src.setJSONArray("rawHash", raw);
-    src.setBoolean("mappingVerified", false);
+    src.setBoolean("mappingVerified", true);
     o.setJSONObject("source", src);
 
     JSONObject m = new JSONObject();
@@ -130,12 +133,12 @@ public class Library {
     m.setJSONObject("rightHand", r);
     o.setJSONObject("machine", m);
 
-    int style = (int) Math.max(0, Math.min(Params.PEN_STYLES.length - 1, v[2]));
+    String styleName = hashPenStyle((int) v[2]);
     JSONObject pen = new JSONObject();
-    pen.setString("style", Params.PEN_STYLES[style]);
+    pen.setString("style", styleName);
     // Feld 5 (Helligkeit) wird nicht übernommen, es bleibt nur in rawHash.
     JSONObject pal = new JSONObject();
-    pal.setString("ref", "default-" + Params.PEN_STYLES[style]);
+    pal.setString("ref", "default-" + styleName);
     pen.setJSONObject("palette", pal);
     o.setJSONObject("pen", pen);
 
@@ -145,12 +148,18 @@ public class Library {
     rd.setBoolean("cutOutsidePixels", v[3] != 0);
     o.setJSONObject("render", rd);
 
-    if (v.length > 17) {
-      JSONObject un = new JSONObject();
-      for (int k = 17; k < v.length; k++) un.setDouble("f" + (k + 1), v[k]);
-      o.setJSONObject("unmapped", un);
-    }
+    // Felder 18-20: reserviert (immer 0), Hash-Version (1), Prüfsumme
+    if (v.length > 18) src.setInt("hashVersion", (int) v[18]);
+    if (v.length > 19) src.setDouble("checksum", v[19]);
     return new Params(o);
+  }
+
+  /** Stift-Nummer im Hash (colormode des Originals) -> Stilname. */
+  public static final String[] HASH_PEN_STYLES = { "colored", "zebra", "yellow", "analogue", "rainbow" };
+
+  static String hashPenStyle(int colormode) {
+    if (colormode < 0 || colormode >= HASH_PEN_STYLES.length) return "colored";
+    return HASH_PEN_STYLES[colormode];
   }
 
   static String read(File f) throws IOException {

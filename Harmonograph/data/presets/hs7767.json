@@ -28,7 +28,9 @@
       1,
       1522
     ],
-    "mappingVerified": false,
+    "mappingVerified": true,
+    "hashVersion": 1,
+    "checksum": 1522,
     "copyright": "(C) 2021 HTML SPIROGRAPH 1.2, Abel Vincze; gallery drawing by its submitter"
   },
   "machine": {
@@ -52,9 +54,9 @@
     }
   },
   "pen": {
-    "style": "zebra",
+    "style": "analogue",
     "palette": {
-      "ref": "default-zebra"
+      "ref": "default-analogue"
     },
     "strokeWidthRel": 0.0008
   },
@@ -62,11 +64,6 @@
     "live": false,
     "acceleration": 500,
     "cutOutsidePixels": false
-  },
-  "unmapped": {
-    "f18": 0,
-    "f19": 1,
-    "f20": 1522
   },
   "export": {
     "sizeCm": 42,

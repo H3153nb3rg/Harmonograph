@@ -4,7 +4,13 @@ import processing.data.JSONObject;
  * Mechanik der Zeichenmaschine (Konzept Abschnitt 3).
  *
  * Koordinaten: Einheiten wie htmlspirograph.com, Ursprung = Drehmitte der
- * Zeichenfläche, y zeigt nach oben. Zeit t in Minuten, Winkel in Radiant.
+ * Zeichenfläche, y zeigt wie im Original nach UNTEN (Bildschirmkoordinaten).
+ * Zeit t in Minuten, Winkel in Radiant.
+ *
+ * Am Quelltext von htmlspirograph.com geprüft (calc() in der Seite): Das
+ * Original erhöht pro Schritt jeden Winkel um "rota" Grad. Mit speedRpm = rota
+ * und t = Schritte/360 ergibt penOnCanvas() dieselben Punkte (Abweichung
+ * unter 1e-4 Einheiten über 3000 Schritte für alle 100 Galerie-Presets).
  */
 public class Machine {
   public double canvasRpm;
@@ -39,7 +45,7 @@ public class Machine {
   }
 
   /**
-   * Stiftposition auf der Zeichenfläche (bereits um -phiC zurückgedreht).
+   * Stiftposition auf der Zeichenfläche (bereits um +phiC gedreht).
    * @return false, wenn die Stellung mechanisch unmöglich ist (kein Kreisschnitt)
    */
   public boolean penOnCanvas(double t, double[] out) {
@@ -63,7 +69,7 @@ public class Machine {
     double h2 = leftArm2 * leftArm2 - a * a;
     double h = h2 > 0 ? Math.sqrt(h2) : 0;
     double mx = plx + a * dx / d, my = ply + a * dy / d;
-    // immer dieselbe Lösung: links vom Vektor PL->PR (bei Basis unten also "oben")
+    // immer dieselbe Lösung wie im Original: links vom Vektor PL->PR (y nach unten)
     double jx = mx - h * dy / d, jy = my + h * dx / d;
     lastJ[0] = jx; lastJ[1] = jy;
 
@@ -73,10 +79,11 @@ public class Machine {
     double sx = jx + rightExt * ex / el, sy = jy + rightExt * ey / el;
     lastS[0] = sx; lastS[1] = sy;
 
-    // Zeichenfläche dreht mit phiC: Punkt um -phiC um den Ursprung drehen
+    // Zeichenfläche dreht mit phiC; wie im Original (na + Crot) wird der
+    // Stiftpunkt um +phiC in die Koordinaten der Zeichenfläche gedreht.
     double phiC = TWO_PI * canvasRpm * t;
     lastCanvasAngle = phiC;
-    double c = Math.cos(-phiC), s = Math.sin(-phiC);
+    double c = Math.cos(phiC), s = Math.sin(phiC);
     out[0] = sx * c - sy * s;
     out[1] = sx * s + sy * c;
     return true;

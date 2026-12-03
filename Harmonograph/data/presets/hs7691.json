@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "1.0",
+  "type": "harmonograph-preset",
+  "name": "hs7691",
+  "source": {
+    "site": "htmlspirograph.com",
+    "galleryImage": "https://htmlspirograph.com/uploads/hs7691.jpg",
+    "url": "https://htmlspirograph.com/#0,50,1,0,1,0.93,-1,-274,373,0,136,419,0.1,117,495,89,229,0,1,172",
+    "rawHash": [
+      0,
+      50,
+      1,
+      0,
+      1,
+      0.93,
+      -1,
+      -274,
+      373,
+      0,
+      136,
+      419,
+      0.1,
+      117,
+      495,
+      89,
+      229,
+      0,
+      1,
+      172
+    ],
+    "mappingVerified": true,
+    "hashVersion": 1,
+    "checksum": 172,
+    "copyright": "(C) 2021 HTML SPIROGRAPH 1.2, Abel Vincze; gallery drawing by its submitter"
+  },
+  "machine": {
+    "canvasRotationRpm": 0.93,
+    "base": {
+      "offsetX": -1,
+      "offsetY": -274,
+      "handDistance": 373
+    },
+    "leftHand": {
+      "speedRpm": 0,
+      "arm1Length": 136,
+      "arm2Length": 419,
+      "offsetAngleDeg": 229
+    },
+    "rightHand": {
+      "speedRpm": 0.1,
+      "arm1Length": 117,
+      "arm2Length": 495,
+      "arm2Extension": 89
+    }
+  },
+  "pen": {
+    "style": "zebra",
+    "palette": {
+      "ref": "default-zebra"
+    },
+    "strokeWidthRel": 0.0008
+  },
+  "render": {
+    "live": false,
+    "acceleration": 50,
+    "cutOutsidePixels": false
+  },
+  "export": {
+    "sizeCm": 42,
+    "dpi": 360,
+    "bitDepth": 16,
+    "colorSpace": "sRGB",
+    "background": "black",
+    "marginRel": 0.05
+  },
+  "video": {
+    "sizePx": 1080,
+    "fps": 30,
+    "durationSec": 30,
+    "holdSec": 3,
+    "showMachine": false
+  }
+}

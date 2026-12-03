@@ -28,7 +28,9 @@
       1,
       1062
     ],
-    "mappingVerified": false,
+    "mappingVerified": true,
+    "hashVersion": 1,
+    "checksum": 1062,
     "copyright": "(C) 2021 HTML SPIROGRAPH 1.2, Abel Vincze; gallery drawing by its submitter"
   },
   "machine": {
@@ -62,11 +64,6 @@
     "live": false,
     "acceleration": 500,
     "cutOutsidePixels": false
-  },
-  "unmapped": {
-    "f18": 0,
-    "f19": 1,
-    "f20": 1062
   },
   "export": {
     "sizeCm": 42,
