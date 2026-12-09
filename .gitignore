@@ -1,3 +1,4 @@
 Harmonograph/images/
 *.class
 .DS_Store
+/Harmonograph/ffmpeg.txt
