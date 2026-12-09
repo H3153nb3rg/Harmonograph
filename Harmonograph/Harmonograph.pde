@@ -1,3 +1,7 @@
+import com.hamoid.processing.videoExport.*;
+
+import controlP5.*;
+
 /**
  * Harmonograph
  *
