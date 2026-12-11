@@ -1,3 +1,4 @@
+import harmonograph.core.*;
 import processing.data.JSONArray;
 import processing.data.JSONObject;
 

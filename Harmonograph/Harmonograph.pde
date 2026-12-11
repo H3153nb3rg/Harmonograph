@@ -1,6 +1,7 @@
 import com.hamoid.processing.videoExport.*;
 
 import controlP5.*;
+import harmonograph.core.*;
 
 /**
  * Harmonograph
@@ -110,7 +111,7 @@ void draw() {
 void rebuildPreview() {
   dirty = false;
   try {
-    machine = Machine.fromJSON(params.machine());
+    machine = CoreJson.machine(params.machine());
     analysis = Analysis.of(machine, params.render().getDouble("maxMinutes", 5000));
     palette = lib.resolvePalette(params);
     preview = new Drawing(params, machine, analysis, palette, previewSize);
@@ -302,7 +303,7 @@ class VideoJob {
     p = params;
     Palette pal = lib.resolvePalette(p);
     Library.embedPalette(p, pal);
-    m = Machine.fromJSON(p.machine());
+    m = CoreJson.machine(p.machine());
     a = Analysis.of(m, p.render().getDouble("maxMinutes", 5000));
     int size = p.video().getInt("sizePx", 1080);
     int fps = p.video().getInt("fps", 30);

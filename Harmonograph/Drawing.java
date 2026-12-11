@@ -1,3 +1,4 @@
+import harmonograph.core.*;
 /**
  * Eine Zeichnung in einer bestimmten Pixelgröße: verbindet Mechanik,
  * Pfad, Palette und Rasterizer. Kann schrittweise (Vorschau, Video) oder in

@@ -1,8 +1,8 @@
-import processing.data.JSONArray;
-import processing.data.JSONObject;
+package harmonograph.core;
 
 /**
  * Farbpalette (Konzept Abschnitt 4): Farbstopps, Interpolation und Mapping.
+ * Gemeinsamer Kern: das JSON-Format liest und schreibt die jeweilige Plattform.
  *
  * JSON:
  * { "name": "...", "interpolation": "rgb|hsb|oklab",
@@ -25,64 +25,42 @@ public class Palette {
   /** Farbtabelle: LUT_SIZE Einträge, je r,g,b,a im Bereich 0..1 (sRGB). */
   public float[] lut;
 
-  public static Palette fromJSON(JSONObject o) {
-    Palette p = new Palette();
-    p.name = o.getString("name", "palette");
-    p.interpolation = o.getString("interpolation", "rgb");
-    p.mapping = o.getString("mapping", "pathLength");
-    p.cycles = o.getDouble("cycles", 1);
-    p.phase = o.getDouble("phase", 0);
-    p.mirror = o.getBoolean("mirror", false);
-    JSONArray st = o.getJSONArray("stops");
-    int n = st == null ? 0 : st.size();
+  /**
+   * Farbstopps setzen und die Farbtabelle neu aufbauen. Farben als 0xRRGGBB,
+   * Deckkraft 0..1. Ohne Stopps wird die Palette einfarbig weiß.
+   */
+  public void setStops(float[] stopPos, int[] rgb, float[] alpha) {
+    int n = stopPos == null ? 0 : stopPos.length;
     if (n == 0) {
-      p.pos = new float[] { 0 };
-      p.r = new float[] { 1 }; p.g = new float[] { 1 }; p.b = new float[] { 1 }; p.a = new float[] { 1 };
+      pos = new float[] { 0 };
+      r = new float[] { 1 }; g = new float[] { 1 }; b = new float[] { 1 }; a = new float[] { 1 };
     } else {
-      p.pos = new float[n]; p.r = new float[n]; p.g = new float[n]; p.b = new float[n]; p.a = new float[n];
+      pos = new float[n]; r = new float[n]; g = new float[n]; b = new float[n]; a = new float[n];
       for (int i = 0; i < n; i++) {
-        JSONObject s = st.getJSONObject(i);
-        p.pos[i] = (float) s.getDouble("pos", n == 1 ? 0 : (double) i / (n - 1));
-        int c = parseHex(s.getString("color", "#ffffff"));
-        p.r[i] = ((c >> 16) & 255) / 255f;
-        p.g[i] = ((c >> 8) & 255) / 255f;
-        p.b[i] = (c & 255) / 255f;
-        p.a[i] = (float) s.getDouble("alpha", 1);
+        pos[i] = stopPos[i];
+        int c = rgb[i];
+        r[i] = ((c >> 16) & 255) / 255f;
+        g[i] = ((c >> 8) & 255) / 255f;
+        b[i] = (c & 255) / 255f;
+        a[i] = alpha[i];
       }
     }
-    p.buildLut();
-    return p;
+    buildLut();
   }
 
-  public JSONObject toJSON() {
-    JSONObject o = new JSONObject();
-    o.setString("name", name);
-    o.setString("interpolation", interpolation);
-    o.setString("mapping", mapping);
-    o.setDouble("cycles", cycles);
-    o.setBoolean("mirror", mirror);
-    o.setDouble("phase", phase);
-    JSONArray st = new JSONArray();
-    for (int i = 0; i < pos.length; i++) {
-      JSONObject s = new JSONObject();
-      s.setDouble("pos", pos[i]);
-      s.setString("color", String.format("#%02x%02x%02x",
-        Math.round(r[i] * 255), Math.round(g[i] * 255), Math.round(b[i] * 255)));
-      s.setDouble("alpha", a[i]);
-      st.append(s);
-    }
-    o.setJSONArray("stops", st);
-    return o;
+  /** Farbe des Stopps i als "#rrggbb". */
+  public String stopHex(int i) {
+    return String.format("#%02x%02x%02x", Math.round(r[i] * 255), Math.round(g[i] * 255), Math.round(b[i] * 255));
   }
 
-  static int parseHex(String s) {
+  public static int parseHex(String s) {
     s = s.trim();
     if (s.startsWith("#")) s = s.substring(1);
     if (s.length() == 3) s = "" + s.charAt(0) + s.charAt(0) + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2);
     return (int) Long.parseLong(s, 16);
   }
 
-  void buildLut() {
+  public void buildLut() {
     lut = new float[LUT_SIZE * 4];
     float[] c = new float[4];
     for (int i = 0; i < LUT_SIZE; i++) {

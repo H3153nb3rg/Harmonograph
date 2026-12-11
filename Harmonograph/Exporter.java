@@ -1,3 +1,4 @@
+import harmonograph.core.*;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -44,7 +45,7 @@ public class Exporter {
       Params p = input.copy();
       Palette pal = lib.resolvePalette(p);
       Library.embedPalette(p, pal);
-      Machine m = Machine.fromJSON(p.machine());
+      Machine m = CoreJson.machine(p.machine());
       status = "Analyse";
       Analysis a = Analysis.of(m, p.render().getDouble("maxMinutes", 5000));
       String stem = makeStem(dir, p.name());
