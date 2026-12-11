@@ -76,8 +76,25 @@ Die rechnenden Klassen liegen in `core/src/main/java/harmonograph/core/`, damit 
 | `Analysis.java` | auflösungsunabhängige Voranalyse (Maßstab, Länge, Geschwindigkeit) |
 | `Palette.java` | Paletten, Farbräume, Farbtabelle |
 | `HashImport.java` | Hash von htmlspirograph.com lesen, Feldzuordnung |
+| `ColorMapping.java` | Farbsteuergröße (Weglänge, Zeit, Winkel, Radius, Tempo, Krümmung) |
 
 Processing lädt `Harmonograph/code/harmonograph-core.jar` automatisch; das JAR ist eingecheckt, für den normalen Gebrauch ist also nichts zu tun. Nach Änderungen in `core/` neu bauen mit `sh core/build.sh` (JDK 8 oder neuer). Das Skript führt vorher den Abgleichtest aus: Periode, Länge, Radius und 64 Stiftpositionen aller 100 Presets gegen `core/src/test/resources/golden.txt`.
+
+## Android-App
+
+`android/` enthält die App zur reinen Visualisierung ([Konzept](docs/android-konzept.md)): Autopilot mit langsamem Entstehen, Kamerafahrt und Farbfluss, Betrachten von Hand, Gesten, Favoriten und Android-Bildschirmschoner. Ab Android 8 mit OpenGL ES 3.2.
+
+- Die App nutzt die Quellen aus `core/` direkt und kopiert Presets und Paletten beim Build aus `Harmonograph/data/`.
+- Gebaut wird über GitHub Actions (*Android und Rechenkern*); die APK liegt dort als Artefakt *harmonograph-debug-apk*. Lokal: Android Studio mit dem Ordner `android/` öffnen.
+- Favoriten der App liegen im App-Speicher im selben Format wie `data/favorites/`; der Fingerabdruck ist auf beiden Seiten gleich. Sync per Cloud folgt später.
+
+| Geste | Wirkung |
+|---|---|
+| Wischen links / rechts | anderes Modell |
+| Wischen nach oben | Favorit an/aus |
+| Tippen | nächste Palette |
+| Zwei Finger | Zoom, Drehung, Verschieben |
+| Langes Drücken | Menü: Autopilot/Betrachten, nur Favoriten, Einstellungen |
 
 ## Lizenz
 
