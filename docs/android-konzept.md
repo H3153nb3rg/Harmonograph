@@ -1,8 +1,8 @@
 # Harmonograph für Android: Konzept
 
-Stand: 11.12.2026 · Status: Entwurf, Antworten vom 11.12. eingearbeitet, noch kein Code
+Stand: 11.12.2026 · Status: abgestimmt am 11.12.2026, noch kein Code
 
-Dieses Dokument beschreibt eine Android-App auf Basis des bestehenden Processing-Sketches (`Harmonograph/`). Der App-Code kommt als Unterordner `android/` in dieses Repo, damit Rechenkern, Presets und Paletten geteilt werden. Offene Fragen sind mit **❓** markiert.
+Dieses Dokument beschreibt eine Android-App auf Basis des bestehenden Processing-Sketches (`Harmonograph/`). Der App-Code kommt als Unterordner `android/` in dieses Repo, damit Rechenkern, Presets und Paletten geteilt werden.
 
 ---
 
@@ -112,10 +112,11 @@ Ein altes Telefon oder Tablet hängt dauerhaft am Ladekabel und zeigt nur noch H
 - **Alternativ** einfach die App offen lassen: Im Autopiloten bleibt der Bildschirm an, solange das Gerät lädt (abschaltbar).
 - **Display-Schutz**: schwarzer Hintergrund als Standard, die Bewegung verhindert ohnehin Standbilder, zusätzlich alle paar Minuten ein Versatz um wenige Pixel. Nachtmodus nach Uhrzeit (siehe 5.3).
 - **Leistung auf Altgeräten**: Beim ersten Start misst die App kurz, wie schnell das Gerät ist, und wählt eine Qualitätsstufe:
-  - *Hoch*: Fließkomma-Puffer für die feinen Überlagerungen, 60 fps.
-  - *Mittel*: 8-Bit-Puffer, 30 fps. Etwas weniger weiche Verläufe bei sehr dichten Kurven.
-  - *Sparsam*: geringere Auflösung, 20 fps, Morphing mit längeren Pausen zwischen den Neuberechnungen.
+  - *Hoch* (OpenGL ES 3): Fließkomma-Puffer für die feinen Überlagerungen, 60 fps.
+  - *Mittel* (OpenGL ES 2): 8-Bit-Puffer, 30 fps. Etwas weniger weiche Verläufe bei sehr dichten Kurven.
+  - *Sparsam* (OpenGL ES 2, z. B. Galaxy Tab 2): reduzierte Punktdichte, 20 bis 30 fps, Morphing mit längeren Pausen zwischen den Neuberechnungen.
   Die Stufe lässt sich in den Einstellungen ändern.
+- **Referenzgerät Galaxy Tab 2** (2012, 7″ oder 10,1″): offiziell höchstens Android 4.2.2, Grafik PowerVR SGX540 mit OpenGL ES 2.0, 1 GB RAM, 1024 × 600 bzw. 1280 × 800 Pixel. Daraus folgen die Untergrenzen in 8.5. Im Vergleich zum Desktop ist das wenig, für eine Linienzeichnung mit langsamer Bewegung aber ausreichend: Eine Kurve hat in Tablet-Auflösung typischerweise einige zehntausend Punkte, das schafft der SGX540 flüssig.
 - **Akku**: Ein Gerät, das jahrelang am Kabel hängt, kann aufquellen. Viele Geräte bieten „Laden bei 80 % stoppen“; die Einrichtung weist darauf hin, wo es das gibt.
 
 ## 8. Technik
@@ -124,7 +125,7 @@ Ein altes Telefon oder Tablet hängt dauerhaft am Ladekabel und zeigt nur noch H
 
 | Option | Bewertung |
 |---|---|
-| **Kotlin, native Android-App (Empfehlung)** | Volle Kontrolle über Vollbild, Gesten, Bildschirmschoner (DreamService). Die Rechenlogik des Sketches ist reines Java und wird direkt mitbenutzt. |
+| **Native Android-App in Kotlin, ohne AndroidX (Empfehlung)** | Volle Kontrolle über Vollbild, Gesten, Bildschirmschoner (DreamService). Die Rechenlogik des Sketches ist reines Java und wird direkt mitbenutzt. Nur Framework-APIs, weil aktuelle AndroidX-Bibliotheken Android 4.2 nicht mehr unterstützen; die App ist klein genug, dass das nicht stört. |
 | Processing for Android (Android Mode) | Würde den Sketch scheinbar wiederverwenden, aber ein Bildschirmschoner ist nur mit Umwegen möglich, und die Gesten müssten ohnehin neu geschrieben werden. |
 | Flutter / Web-App | Bildschirmschoner nur über nativen Zusatzcode, Rechenkern müsste neu geschrieben werden. |
 
@@ -148,12 +149,14 @@ android/                 neu: Gradle-Projekt der App
 - **Geteilter Kern**: Die rechnenden Klassen wandern aus `Harmonograph/` nach `core/`. Damit nutzen Desktop und App **denselben Code**, keine Kopie. Dazu wird die einzige Processing-Abhängigkeit darin (`processing.data.JSONObject`) durch eine kleine Hülle ersetzt: Am Desktop steckt weiter Processing-JSON dahinter, auf Android `org.json`, das im System schon enthalten ist.
 - Der Desktop bindet `core/` als JAR im `code/`-Ordner des Sketches ein (Processing lädt JARs von dort automatisch); ein kleines Build-Skript erzeugt es. Die Bedienung des Sketches ändert sich dadurch nicht.
 - Rasterizer, PNG- und SVG-Writer, Exporter und Randomizer bleiben im Sketch, die App braucht sie nicht.
+- Der Kern nutzt nur Java-APIs, die es schon unter Android 4.2 gibt (heute schon der Fall: keine Streams, kein `java.time`). Ein Build-Check stellt sicher, dass das so bleibt.
 - Ein gemeinsamer Test prüft die Punkte aller 100 Presets, damit beide Seiten garantiert dieselbe Kurve zeigen.
 
-❓ Der Umbau zu `core/` berührt den Desktop-Sketch. Ich würde ihn als eigenen ersten Schritt machen und vorher prüfen, dass Vorschau und Export danach bitgenau gleich bleiben. Einverstanden?
+Entschieden (11.12.): Der Umbau zu `core/` ist der erste Schritt. Vorschau und Export des Desktops müssen danach bitgenau gleich bleiben.
 
 ### 8.3 Darstellung
 
+- Der Renderer läuft auf **OpenGL ES 2.0** (Galaxy Tab 2) und nutzt ES 3 nur, wo vorhanden, für die höhere Qualitätsstufe.
 - Die Kurve wird im Hintergrund berechnet und als Vertex-Buffer auf die Grafikkarte geladen. Jeder Punkt trägt seinen Palettenwert (0..1), die Palette liegt als kleine Farbtextur (die vorhandene LUT mit 1024 Einträgen) daneben. Damit sind
   - Zoom, Drehung, Verschieben nur eine Matrix,
   - Palettenwechsel per Tippen nur ein Textur-Tausch, sofort sichtbar,
@@ -165,15 +168,16 @@ android/                 neu: Gradle-Projekt der App
 
 ### 8.4 Immersives Vollbild
 
-- System- und Navigationsleisten ausgeblendet; ein Wisch vom Rand holt sie kurz zurück.
+- System- und Navigationsleisten ausgeblendet; ein Wisch vom Rand holt sie kurz zurück (ab Android 4.4).
+- Unter Android 4.2 gibt es dieses dauerhafte Ausblenden noch nicht: Im Bildschirmschoner ist das Bild trotzdem randlos, weil Android dort selbst Vollbild schaltet. In der offenen App erscheint die Navigationsleiste bei Berührung wieder und verschwindet nach ein paar Sekunden; die Leiste wird bis dahin abgedunkelt.
 - Ausrichtung frei, die Zeichnung bleibt quadratisch zentriert, der freie Rand hat die Hintergrundfarbe. Die Kamera-Aussparung wird als Fläche mitgenutzt.
 
 ### 8.5 Zielgeräte und Verteilung
 
-- **Ab Android 7.0** (2016), damit auch alte Tablets als Bilderrahmen taugen. Voraussetzung ist OpenGL ES 3.0, das praktisch alle Geräte ab etwa 2014 haben. Telefon und Tablet, Hoch- und Querformat.
+- **Ab Android 4.2 (API 17)**, damit das Galaxy Tab 2 mit seiner letzten offiziellen Version läuft. API 17 ist zugleich die Version, ab der es Bildschirmschoner gibt. Grafik ab **OpenGL ES 2.0**. Telefon und Tablet, Hoch- und Querformat.
+- Folgen der niedrigen Untergrenze: keine AndroidX-Bibliotheken (siehe 8.1), und der spätere Cloud-Sync liest auf alten Geräten einen gewöhnlichen Ordner im Gerätespeicher, den eine Sync-App füllt (die Ordnerauswahl des Systems gibt es erst ab Android 5). Auf neueren Geräten wird die Ordnerauswahl genutzt.
+- Gebaut wird mit aktuellem Android-Gradle-Plugin; ob es API 17 noch als Untergrenze akzeptiert, prüfe ich beim Aufsetzen des Projekts. Falls nicht, wird ein älteres Plugin für die App festgehalten.
 - Verteilung: da laut Lizenz nur private Nutzung, als selbst signierte APK aus GitHub Releases (Build über GitHub Actions), kein Play Store.
-
-❓ Hast du ein bestimmtes Altgerät im Blick? Mit Modell oder Android-Version kann ich die Untergrenze genauer festlegen.
 
 ## 9. Daten und Kompatibilität
 
@@ -189,7 +193,10 @@ android/                 neu: Gradle-Projekt der App
 | 3 | Morphing, weitere Übergänge, Bilderrahmen-Einrichtung, Nachtmodus | voller Autopilot |
 | 4 | Favoriten-Sync über einen Cloud-Ordner | Desktop-Favoriten erscheinen in der App |
 
-## 11. Offene Fragen
+## 11. Entscheidungen
 
-1. ❓ `core/` als erster Schritt aus dem Desktop-Sketch herauslösen (siehe 8.2)?
-2. ❓ Bestimmtes Altgerät als Bilderrahmen im Blick?
+- 11.12.: Android nur Visualisierung; Erstellung und Druck am Desktop.
+- 11.12.: Morphing ja; Favoriten per Wischen nach oben (App) und Herz-Schalter (Desktop); Cloud-Sync später; langsames Entstehen im Bildschirmschoner; Bilderrahmen auf Altgeräten; 100 Presets mitgeliefert; App als Unterordner im selben Repo.
+- 11.12.: `core/` als erster Schritt; Referenz-Altgerät Galaxy Tab 2 → Android 4.2, OpenGL ES 2.0.
+
+Keine offenen Fragen.
