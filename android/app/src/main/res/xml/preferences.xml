@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <PreferenceCategory android:title="@string/pref_cat_autopilot">
+        <ListPreference
+            android:key="draw_seconds"
+            android:title="@string/pref_draw_seconds"
+            android:summary="%s"
+            android:entries="@array/draw_seconds_labels"
+            android:entryValues="@array/draw_seconds_values"
+            android:defaultValue="180" />
+        <ListPreference
+            android:key="tour_seconds"
+            android:title="@string/pref_tour_seconds"
+            android:summary="%s"
+            android:entries="@array/tour_seconds_labels"
+            android:entryValues="@array/tour_seconds_values"
+            android:defaultValue="60" />
+        <ListPreference
+            android:key="motion"
+            android:title="@string/pref_motion"
+            android:summary="%s"
+            android:entries="@array/motion_labels"
+            android:entryValues="@array/motion_values"
+            android:defaultValue="1" />
+        <SwitchPreference
+            android:key="only_favorites"
+            android:title="@string/pref_only_favorites"
+            android:summary="@string/pref_only_favorites_summary"
+            android:defaultValue="false" />
+        <SwitchPreference
+            android:key="shuffle"
+            android:title="@string/pref_shuffle"
+            android:defaultValue="true" />
+        <ListPreference
+            android:key="gesture_pause"
+            android:title="@string/pref_gesture_pause"
+            android:summary="%s"
+            android:entries="@array/gesture_pause_labels"
+            android:entryValues="@array/gesture_pause_values"
+            android:defaultValue="15" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/pref_cat_dream">
+        <SwitchPreference
+            android:key="dream_interactive"
+            android:title="@string/pref_dream_interactive"
+            android:summary="@string/pref_dream_interactive_summary"
+            android:defaultValue="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

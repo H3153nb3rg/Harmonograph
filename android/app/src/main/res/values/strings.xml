@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Harmonograph</string>
+    <string name="settings_title">Harmonograph – Einstellungen</string>
+    <string name="menu_autopilot">Autopilot</string>
+    <string name="menu_browse">Betrachten (von Hand)</string>
+    <string name="menu_only_favorites">Nur Favoriten zeigen</string>
+    <string name="menu_all_models">Alle Modelle zeigen</string>
+    <string name="menu_settings">Einstellungen</string>
+    <string name="menu_help">Gesten</string>
+    <string name="help_text">Wischen links/rechts: anderes Modell\nWischen nach oben: Favorit an/aus\nTippen: nächste Palette\nZwei Finger: Zoom, Drehung, Verschieben\nLanges Drücken: dieses Menü\n\nWischen bitte innerhalb der Fläche beginnen, die Ränder gehören der Systemnavigation.</string>
+    <string name="pref_cat_autopilot">Autopilot</string>
+    <string name="pref_cat_dream">Bildschirmschoner</string>
+    <string name="pref_draw_seconds">Dauer des Entstehens</string>
+    <string name="pref_tour_seconds">Dauer der Kamerafahrt</string>
+    <string name="pref_motion">Bewegung</string>
+    <string name="pref_only_favorites">Nur Favoriten</string>
+    <string name="pref_only_favorites_summary">Sonst Favoriten und alle 100 mitgelieferten Modelle</string>
+    <string name="pref_shuffle">Zufällige Reihenfolge</string>
+    <string name="pref_gesture_pause">Autopilot übernimmt nach</string>
+    <string name="pref_dream_interactive">Gesten im Bildschirmschoner</string>
+    <string name="pref_dream_interactive_summary">Aus: jede Berührung beendet den Bildschirmschoner</string>
+    <string-array name="draw_seconds_labels">
+        <item>1 Minute</item><item>3 Minuten</item><item>5 Minuten</item><item>10 Minuten</item><item>15 Minuten</item>
+    </string-array>
+    <string-array name="draw_seconds_values" translatable="false">
+        <item>60</item><item>180</item><item>300</item><item>600</item><item>900</item>
+    </string-array>
+    <string-array name="tour_seconds_labels">
+        <item>30 Sekunden</item><item>1 Minute</item><item>2 Minuten</item><item>5 Minuten</item>
+    </string-array>
+    <string-array name="tour_seconds_values" translatable="false">
+        <item>30</item><item>60</item><item>120</item><item>300</item>
+    </string-array>
+    <string-array name="motion_labels">
+        <item>ruhig</item><item>mittel</item><item>lebhaft</item>
+    </string-array>
+    <string-array name="motion_values" translatable="false">
+        <item>0.5</item><item>1</item><item>1.8</item>
+    </string-array>
+    <string-array name="gesture_pause_labels">
+        <item>5 Sekunden</item><item>15 Sekunden</item><item>30 Sekunden</item><item>1 Minute</item>
+    </string-array>
+    <string-array name="gesture_pause_values" translatable="false">
+        <item>5</item><item>15</item><item>30</item><item>60</item>
+    </string-array>
+</resources>
