@@ -2,6 +2,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import harmonograph.core.*;
 import processing.data.JSONArray;
 import processing.data.JSONObject;
 
@@ -78,13 +79,13 @@ public class Library {
         base.put(key, spec.get(key));
       }
     }
-    return Palette.fromJSON(base);
+    return CoreJson.palette(base);
   }
 
   /** Aufgelöste Palette inline in die Parameter schreiben (Export, Konzept 4). */
   public static void embedPalette(Params p, Palette pal) {
     JSONObject old = p.pen().getJSONObject("palette");
-    JSONObject o = pal.toJSON();
+    JSONObject o = CoreJson.toJSON(pal);
     if (old != null && old.hasKey("ref")) o.setString("ref", old.getString("ref"));
     p.pen().setJSONObject("palette", o);
   }
@@ -97,13 +98,8 @@ public class Library {
    * Hash-Version, Prüfsumme.
    */
   public static Params fromHash(String urlOrHash, String name) {
-    String h = urlOrHash.trim();
-    int i = h.indexOf('#');
-    if (i >= 0) h = h.substring(i + 1);
-    String[] parts = h.split(",");
-    if (parts.length < 17) throw new IllegalArgumentException("Erwarte 20 Zahlen im Hash, gefunden: " + parts.length);
-    double[] v = new double[parts.length];
-    for (int k = 0; k < parts.length; k++) v[k] = Double.parseDouble(parts[k].trim());
+    String h = HashImport.hashPart(urlOrHash);
+    double[] v = HashImport.parse(urlOrHash);
 
     JSONObject o = new JSONObject();
     o.setString("schemaVersion", Params.SCHEMA_VERSION);
@@ -133,7 +129,7 @@ public class Library {
     m.setJSONObject("rightHand", r);
     o.setJSONObject("machine", m);
 
-    String styleName = hashPenStyle((int) v[2]);
+    String styleName = HashImport.penStyle((int) v[HashImport.COLORMODE]);
     JSONObject pen = new JSONObject();
     pen.setString("style", styleName);
     // Feld 5 (Helligkeit) wird nicht übernommen, es bleibt nur in rawHash.
@@ -152,14 +148,6 @@ public class Library {
     if (v.length > 18) src.setInt("hashVersion", (int) v[18]);
     if (v.length > 19) src.setDouble("checksum", v[19]);
     return new Params(o);
-  }
-
-  /** Stift-Nummer im Hash (colormode des Originals) -> Stilname. */
-  public static final String[] HASH_PEN_STYLES = { "colored", "zebra", "yellow", "analogue", "rainbow" };
-
-  static String hashPenStyle(int colormode) {
-    if (colormode < 0 || colormode >= HASH_PEN_STYLES.length) return "colored";
-    return HASH_PEN_STYLES[colormode];
   }
 
   static String read(File f) throws IOException {

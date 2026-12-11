@@ -40,7 +40,7 @@ Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Ge
 ## Presets und Paletten
 
 - `data/presets/*.json`: alle 100 Galerie-Einträge, die im Quelltext von htmlspirograph.com stehen (hs7670 bis hs7769, Schema 1.0). Die Zuordnung der 20 Hash-Felder ist am Original-Skript geprüft (`source.mappingVerified: true`): live, Beschleunigung, Stift, Cut, Helligkeit, Canvas-Drehung, Basis X/Y, Handabstand, links Drehzahl/Arm 1/Arm 2, rechts Drehzahl/Arm 1/Arm 2/Verlängerung, linker Startwinkel, reserviert, Hash-Version, Prüfsumme.
-- Drehzahlen: Das Original dreht pro Rechenschritt um `speedRpm` Grad (die Seite zeigt den Wert ×10 als „RPM“). Für die Form zählt nur das Verhältnis, deshalb werden die Werte unverändert übernommen. Die Mechanik (`Machine.java`) liefert für alle 100 Presets dieselben Punkte wie das Original.
+- Drehzahlen: Das Original dreht pro Rechenschritt um `speedRpm` Grad (die Seite zeigt den Wert ×10 als „RPM“). Für die Form zählt nur das Verhältnis, deshalb werden die Werte unverändert übernommen. Die Mechanik (`core/…/Machine.java`) liefert für alle 100 Presets dieselben Punkte wie das Original.
 - `data/palettes/*.json`: Farbstopps (`pos`, `color`, `alpha`), Interpolation `rgb|hsb|oklab`, Mapping `pathLength|time|angle|radius|speed|curvature`, `cycles`, `mirror`, `phase`. Eigene Paletten einfach als weitere Datei ablegen und *Neu zeichnen* drücken.
 
 ## Aufbau
@@ -49,10 +49,8 @@ Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Ge
 |---|---|
 | `Harmonograph.pde` | Fenster, ControlP5-Oberfläche, Vorschau, Video |
 | `Params.java` | Parameter-JSON (Schema 1.0, Standardwerte, unbekannte Felder bleiben erhalten) |
-| `Machine.java` | Mechanik: Kurbeln, Gelenk (Kreisschnitt), Stift, drehende Zeichenfläche, Periode |
-| `PathTracer.java` | Kurve mit adaptiver Schrittweite (höchstens 0,5 px pro Segment) |
-| `Analysis.java` | auflösungsunabhängige Voranalyse (Maßstab, Länge, Geschwindigkeit) |
-| `Palette.java` | Paletten, Farbräume, Farbtabelle |
+| `CoreJson.java` | Brücke zwischen Parameter-JSON und gemeinsamem Rechenkern |
+| `code/harmonograph-core.jar` | gemeinsamer Rechenkern, gebaut aus `core/` (siehe unten) |
 | `Raster16.java` | eigener Rasterizer mit 16 Bit pro Kanal (Vorschau, PNG und Video nutzen ihn gleichermaßen) |
 | `Drawing.java` | verbindet Pfad, Palette und Rasterizer |
 | `PngIO.java` | 16-Bit-PNG-Writer mit Chunks, Metadaten-Leser |
@@ -60,6 +58,20 @@ Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Ge
 | `Exporter.java` | Export in voller Größe, Dateinamen, Sidecar-JSON |
 | `Library.java` | Presets, Paletten, Laden aus Dateien, Import von htmlspirograph-URLs |
 | `Randomizer.java` | Zufallsmaschine, portiert aus dem Original (Variante D) |
+
+### Gemeinsamer Rechenkern `core/`
+
+Die rechnenden Klassen liegen in `core/src/main/java/harmonograph/core/`, damit Desktop-Sketch und die geplante Android-App ([Konzept](docs/android-konzept.md)) denselben Code nutzen. Reines Java 8, ohne Processing und ohne JSON:
+
+| Datei | Aufgabe |
+|---|---|
+| `Machine.java` | Mechanik: Kurbeln, Gelenk (Kreisschnitt), Stift, drehende Zeichenfläche, Periode |
+| `PathTracer.java` | Kurve mit adaptiver Schrittweite (höchstens 0,5 px pro Segment) |
+| `Analysis.java` | auflösungsunabhängige Voranalyse (Maßstab, Länge, Geschwindigkeit) |
+| `Palette.java` | Paletten, Farbräume, Farbtabelle |
+| `HashImport.java` | Hash von htmlspirograph.com lesen, Feldzuordnung |
+
+Processing lädt `Harmonograph/code/harmonograph-core.jar` automatisch; das JAR ist eingecheckt, für den normalen Gebrauch ist also nichts zu tun. Nach Änderungen in `core/` neu bauen mit `sh core/build.sh` (JDK 8 oder neuer). Das Skript führt vorher den Abgleichtest aus: Periode, Länge, Radius und 64 Stiftpositionen aller 100 Presets gegen `core/src/test/resources/golden.txt`.
 
 ## Lizenz
 

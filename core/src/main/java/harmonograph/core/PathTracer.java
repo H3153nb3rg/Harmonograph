@@ -1,3 +1,4 @@
+package harmonograph.core;
 /**
  * Läuft die Kurve mit adaptiver Schrittweite ab (Konzept Abschnitt 3, Punkt 6 und 7).
  *

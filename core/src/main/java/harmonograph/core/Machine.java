@@ -1,7 +1,8 @@
-import processing.data.JSONObject;
+package harmonograph.core;
 
 /**
- * Mechanik der Zeichenmaschine (Konzept Abschnitt 3).
+ * Mechanik der Zeichenmaschine (Konzept Abschnitt 3). Gemeinsamer Kern für
+ * Desktop und Android: ohne JSON und ohne Processing, Werte als Felder.
  *
  * Koordinaten: Einheiten wie htmlspirograph.com, Ursprung = Drehmitte der
  * Zeichenfläche, y zeigt wie im Original nach UNTEN (Bildschirmkoordinaten).
@@ -23,26 +24,6 @@ public class Machine {
   public final double[] lastPL = new double[2], lastPR = new double[2];
   public final double[] lastJ = new double[2], lastS = new double[2];
   public double lastCanvasAngle;
-
-  public static Machine fromJSON(JSONObject machine) {
-    Machine m = new Machine();
-    m.canvasRpm = machine.getDouble("canvasRotationRpm", 0);
-    JSONObject b = machine.getJSONObject("base");
-    m.offsetX = b.getDouble("offsetX", 0);
-    m.offsetY = b.getDouble("offsetY", -500);
-    m.handDistance = b.getDouble("handDistance", 600);
-    JSONObject l = machine.getJSONObject("leftHand");
-    m.leftRpm = l.getDouble("speedRpm", 1);
-    m.leftArm1 = l.getDouble("arm1Length", 100);
-    m.leftArm2 = l.getDouble("arm2Length", 600);
-    m.leftOffsetRad = Math.toRadians(l.getDouble("offsetAngleDeg", 0));
-    JSONObject r = machine.getJSONObject("rightHand");
-    m.rightRpm = r.getDouble("speedRpm", 1);
-    m.rightArm1 = r.getDouble("arm1Length", 100);
-    m.rightArm2 = r.getDouble("arm2Length", 600);
-    m.rightExt = r.getDouble("arm2Extension", 0);
-    return m;
-  }
 
   /**
    * Stiftposition auf der Zeichenfläche (bereits um +phiC gedreht).

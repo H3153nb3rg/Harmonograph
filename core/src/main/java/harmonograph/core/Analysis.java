@@ -1,3 +1,4 @@
+package harmonograph.core;
 /**
  * Auflösungsunabhängige Voranalyse der Kurve: Periode, maximaler Radius,
  * Gesamtlänge, Höchstgeschwindigkeit. Vorschau, PNG, SVG und Video benutzen
