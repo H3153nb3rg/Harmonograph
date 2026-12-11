@@ -15,7 +15,7 @@ import harmonograph.core.*;
  *   - Video Export (hamoid), dazu ffmpeg lokal installiert
  *
  * Tasten: S speichern, V Video, R neu zeichnen, L laden, U URL aus Zwischenablage,
- *         M Maschine einblenden, O Galeriebild überlagern
+ *         M Maschine einblenden, O Galeriebild überlagern, F Favorit an/aus
  */
 
 import controlP5.*;
@@ -27,6 +27,7 @@ import java.awt.datatransfer.DataFlavor;
 
 ControlP5 cp5;
 Library lib;
+Favorites favs;
 Params params;
 Palette palette;
 Machine machine;
@@ -62,6 +63,7 @@ void setup() {
   surface.setTitle("Harmonograph");
   surface.setResizable(false);
   lib = new Library(new File(dataPath("")));
+  favs = new Favorites(new File(dataPath("")));
   previewSize = min(width - PANEL_W - 20, height - 20);
   previewX = PANEL_W + 10;
   previewY = (height - previewSize) / 2;
@@ -122,6 +124,7 @@ void rebuildPreview() {
     String info = String.format(Locale.ROOT, "Periode %.2f min%s", analysis.period, analysis.truncated ? " (gekürzt)" : "");
     if (analysis.gaps > 0) info += ", " + analysis.gaps + "× mechanisch unmöglich (Stift abgehoben)";
     setInfo(info);
+    syncFavorite();
   } catch (Exception e) {
     showStatus("Fehler: " + e.getMessage());
     e.printStackTrace();
@@ -376,7 +379,9 @@ void buildUI() {
   cp5.setColorForeground(color(90, 150, 220));
   cp5.setColorActive(color(120, 190, 255));
 
-  int x = 10, y = 70, w = 230, h = 13, dy = 17;
+  int x = 10, y = 96, w = 230, h = 13, dy = 17;
+
+  toggleRow(new String[] { "ui.favorite" }, new String[] { "Favorit (F)" }, 205, 65);
 
   y = section("Maschine", x, y);
   y = slider("machine.canvasRotationRpm", "Zeichenfläche RPM", -20, 20, x, y, w, h) + dy;
@@ -432,6 +437,7 @@ void buildUI() {
   list("lstPalette", "Palette", lib.paletteNames(), 205, 10, 185);
   list("lstMapping", "Farbe nach", Arrays.asList(Palette.MAPPINGS), 10, 36, 185);
   list("lstBlend", "Mischung", Arrays.asList(Params.BLEND_MODES), 205, 36, 185);
+  list("lstFavorite", "Favoriten (" + favs.files().size() + ")", favoriteLabels(), 10, 62, 185);
 
   updatingUI = false;
 }
@@ -505,6 +511,7 @@ void syncUI() {
 boolean toggleState(String path, Palette pal) {
   if (path.equals("ui.machine")) return showMachine;
   if (path.equals("ui.gallery")) return showGallery;
+  if (path.equals("ui.favorite")) return favs.contains(params, pal);
   if (path.equals("export.background")) return !params.blackBackground();
   if (path.equals("pen.palette.mirror")) return pal.mirror;
   String[] k = path.split("\\.");
@@ -528,6 +535,7 @@ void controlEvent(ControlEvent ev) {
     boolean on = v > 0.5f;
     if (path.equals("ui.machine")) showMachine = on;
     else if (path.equals("ui.gallery")) { showGallery = on; loadGallery(); }
+    else if (path.equals("ui.favorite")) setFavorite(on);
     else if (path.equals("export.background")) { params.export().setString("background", on ? "white" : "black"); markDirty(); }
     else if (path.equals("pen.palette.mirror")) { params.pen().getJSONObject("palette").setBoolean("mirror", on); markDirty(); }
     else {
@@ -539,6 +547,9 @@ void controlEvent(ControlEvent ev) {
   }
   if (name.equals("lstPreset")) {
     loadPreset(lib.presetNames().get((int) v));
+  } else if (name.equals("lstFavorite")) {
+    List<File> fav = favs.files();
+    if ((int) v < fav.size()) fileSelected(fav.get((int) v));
   } else if (name.equals("lstPalette")) {
     JSONObject pal = new JSONObject();
     pal.setString("ref", lib.paletteNames().get((int) v));
@@ -579,7 +590,40 @@ void keyPressed() {
     case 'm': showMachine = !showMachine; syncUI(); break;
     case 'o': showGallery = !showGallery; loadGallery(); syncUI(); break;
     case 'z': randomize(); break;
+    case 'f': setFavorite(!favs.contains(params, lib.resolvePalette(params))); syncFavorite(); break;
   }
+}
+
+// ------------------------------------------------------------------ Favoriten
+
+List<String> favoriteLabels() {
+  List<String> r = new ArrayList<String>();
+  for (File f : favs.files()) r.add(Favorites.label(f));
+  return r;
+}
+
+/** Aktuellen Stand als Favorit speichern oder entfernen (Herz-Schalter, Taste F). */
+void setFavorite(boolean on) {
+  try {
+    Palette pal = lib.resolvePalette(params);
+    if (on) showStatus("Favorit gespeichert: " + favs.add(params, pal).getName());
+    else if (favs.remove(params, pal) > 0) showStatus("Favorit entfernt");
+  } catch (Exception e) {
+    showStatus("Favorit nicht gespeichert: " + e.getMessage());
+  }
+  ScrollableList l = (ScrollableList) cp5.getController("lstFavorite");
+  l.clear();
+  l.addItems(favoriteLabels());
+  l.setCaptionLabel("Favoriten (" + favs.files().size() + ")");
+}
+
+/** Herz-Schalter auf den aktuellen Stand setzen, ohne Ereignis auszulösen. */
+void syncFavorite() {
+  if (cp5 == null || params == null) return;
+  boolean was = updatingUI;
+  updatingUI = true;
+  ((Toggle) cp5.getController("t_ui_favorite")).setValue(favs.contains(params, lib.resolvePalette(params)) ? 1 : 0);
+  updatingUI = was;
 }
 
 /** Neue Zufallsmaschine wie Randomizer D des Originals; Stift und Export bleiben. */
