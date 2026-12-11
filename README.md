@@ -25,6 +25,7 @@ Processing-4-Sketch (Java), der eine Zeichenmaschine mit zwei Armen und drehende
 | M | Arme der Maschine einblenden |
 | O | Galeriebild des Presets halbtransparent überlagern (Abgleich mit dem Original) |
 | Z | Zufallsmaschine (Randomizer D des Originals); Stift, Palette und Export bleiben |
+| F | Favorit an/aus (wie der Schalter „Favorit“ oben rechts) |
 
 Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Geometrie in voller Größe neu gerechnet (Standard 42 × 42 cm bei 360 dpi = 5953 × 5953 px). Geometrie und Strichstärke sind relativ zur Bildkante, deshalb sieht der Export aus wie die Vorschau.
 
@@ -36,6 +37,10 @@ Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Ge
 - SVG Mono (Schalter im Export-Bereich, `export.svgMono`): SVG einfarbig schwarz auf weiß, ein Pfad, volle Deckkraft; PNG bleibt farbig
 - JSON: dieselben Parameter plus `exportInfo` (Pixelmaß, dpi, Kante, Renderdauer …)
 - Exportierte Parameter enthalten die aufgelöste Palette inline, jedes Bild ist damit für sich reproduzierbar.
+
+## Favoriten
+
+Der Schalter *Favorit (F)* speichert den aktuellen Stand als `data/favorites/fav_<name>_<fingerabdruck>.json` (Parameter mit aufgelöster Palette, wie beim Export). Ausschalten löscht die Datei wieder. Der Fingerabdruck steht für den Bildinhalt (Maschine, Stift samt Palette, Hintergrund); sobald ein Regler den Inhalt ändert, ist der Schalter aus, und bei Rückkehr zum gespeicherten Stand wieder an. Die Liste *Favoriten* lädt einen gespeicherten Favoriten. Den Ordner liest später auch die Android-App ([Konzept](docs/android-konzept.md)).
 
 ## Presets und Paletten
 
@@ -56,6 +61,7 @@ Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Ge
 | `PngIO.java` | 16-Bit-PNG-Writer mit Chunks, Metadaten-Leser |
 | `SvgWriter.java` | SVG mit Farbgruppen und Douglas-Peucker |
 | `Exporter.java` | Export in voller Größe, Dateinamen, Sidecar-JSON |
+| `Favorites.java` | Favoriten in `data/favorites/`, Fingerabdruck des Bildinhalts |
 | `Library.java` | Presets, Paletten, Laden aus Dateien, Import von htmlspirograph-URLs |
 | `Randomizer.java` | Zufallsmaschine, portiert aus dem Original (Variante D) |
 
