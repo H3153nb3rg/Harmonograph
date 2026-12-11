@@ -111,12 +111,7 @@ Ein altes Telefon oder Tablet hängt dauerhaft am Ladekabel und zeigt nur noch H
 - **Einrichtung in der App** (Menü → „Als Bilderrahmen verwenden“): Eine kurze Anleitung stellt Bildschirmschoner auf „Harmonograph“ und „beim Laden“, prüft die Display-Zeitüberschreitung und schlägt vor, Benachrichtigungstöne aus zu lassen. Wo Android das nicht per App erlaubt, öffnet sie die passende Systemseite.
 - **Alternativ** einfach die App offen lassen: Im Autopiloten bleibt der Bildschirm an, solange das Gerät lädt (abschaltbar).
 - **Display-Schutz**: schwarzer Hintergrund als Standard, die Bewegung verhindert ohnehin Standbilder, zusätzlich alle paar Minuten ein Versatz um wenige Pixel. Nachtmodus nach Uhrzeit (siehe 5.3).
-- **Leistung auf Altgeräten**: Beim ersten Start misst die App kurz, wie schnell das Gerät ist, und wählt eine Qualitätsstufe:
-  - *Hoch* (OpenGL ES 3): Fließkomma-Puffer für die feinen Überlagerungen, 60 fps.
-  - *Mittel* (OpenGL ES 2): 8-Bit-Puffer, 30 fps. Etwas weniger weiche Verläufe bei sehr dichten Kurven.
-  - *Sparsam* (OpenGL ES 2, z. B. Galaxy Tab 2): reduzierte Punktdichte, 20 bis 30 fps, Morphing mit längeren Pausen zwischen den Neuberechnungen.
-  Die Stufe lässt sich in den Einstellungen ändern.
-- **Referenzgerät Galaxy Tab 2** (2012, 7″ oder 10,1″): offiziell höchstens Android 4.2.2, Grafik PowerVR SGX540 mit OpenGL ES 2.0, 1 GB RAM, 1024 × 600 bzw. 1280 × 800 Pixel. Daraus folgen die Untergrenzen in 8.5. Im Vergleich zum Desktop ist das wenig, für eine Linienzeichnung mit langsamer Bewegung aber ausreichend: Eine Kurve hat in Tablet-Auflösung typischerweise einige zehntausend Punkte, das schafft der SGX540 flüssig.
+- **Keine Abstriche für Altgeräte** (Entscheidung 11.12.): Es gibt nur **eine** Qualitätsstufe, mit Fließkomma-Puffer, 60 fps und Morphing in voller Rate. Als Bilderrahmen taugt jedes Gerät, das die Untergrenze aus 8.5 erfüllt, also grob Geräte ab 2017/2018. Ältere Geräte wie das Galaxy Tab 2 werden nicht unterstützt; die App lässt sich dort gar nicht erst installieren, statt schlecht zu laufen.
 - **Akku**: Ein Gerät, das jahrelang am Kabel hängt, kann aufquellen. Viele Geräte bieten „Laden bei 80 % stoppen“; die Einrichtung weist darauf hin, wo es das gibt.
 
 ## 8. Technik
@@ -125,7 +120,7 @@ Ein altes Telefon oder Tablet hängt dauerhaft am Ladekabel und zeigt nur noch H
 
 | Option | Bewertung |
 |---|---|
-| **Native Android-App in Kotlin, ohne AndroidX (Empfehlung)** | Volle Kontrolle über Vollbild, Gesten, Bildschirmschoner (DreamService). Die Rechenlogik des Sketches ist reines Java und wird direkt mitbenutzt. Nur Framework-APIs, weil aktuelle AndroidX-Bibliotheken Android 4.2 nicht mehr unterstützen; die App ist klein genug, dass das nicht stört. |
+| **Native Android-App in Kotlin (Empfehlung)** | Volle Kontrolle über Vollbild, Gesten, Bildschirmschoner (DreamService). Die Rechenlogik des Sketches ist reines Java und wird direkt mitbenutzt. Menü und Einstellungen mit aktuellen AndroidX-Bibliotheken. |
 | Processing for Android (Android Mode) | Würde den Sketch scheinbar wiederverwenden, aber ein Bildschirmschoner ist nur mit Umwegen möglich, und die Gesten müssten ohnehin neu geschrieben werden. |
 | Flutter / Web-App | Bildschirmschoner nur über nativen Zusatzcode, Rechenkern müsste neu geschrieben werden. |
 
@@ -149,34 +144,31 @@ android/                 neu: Gradle-Projekt der App
 - **Geteilter Kern**: Die rechnenden Klassen wandern aus `Harmonograph/` nach `core/`. Damit nutzen Desktop und App **denselben Code**, keine Kopie. Dazu wird die einzige Processing-Abhängigkeit darin (`processing.data.JSONObject`) durch eine kleine Hülle ersetzt: Am Desktop steckt weiter Processing-JSON dahinter, auf Android `org.json`, das im System schon enthalten ist.
 - Der Desktop bindet `core/` als JAR im `code/`-Ordner des Sketches ein (Processing lädt JARs von dort automatisch); ein kleines Build-Skript erzeugt es. Die Bedienung des Sketches ändert sich dadurch nicht.
 - Rasterizer, PNG- und SVG-Writer, Exporter und Randomizer bleiben im Sketch, die App braucht sie nicht.
-- Der Kern nutzt nur Java-APIs, die es schon unter Android 4.2 gibt (heute schon der Fall: keine Streams, kein `java.time`). Ein Build-Check stellt sicher, dass das so bleibt.
 - Ein gemeinsamer Test prüft die Punkte aller 100 Presets, damit beide Seiten garantiert dieselbe Kurve zeigen.
 
 Entschieden (11.12.): Der Umbau zu `core/` ist der erste Schritt. Vorschau und Export des Desktops müssen danach bitgenau gleich bleiben.
 
 ### 8.3 Darstellung
 
-- Der Renderer läuft auf **OpenGL ES 2.0** (Galaxy Tab 2) und nutzt ES 3 nur, wo vorhanden, für die höhere Qualitätsstufe.
+- Der Renderer setzt **OpenGL ES 3.2** voraus (Fließkomma-Puffer als Zeichenziel gehören dort zum Standard). Ein einziger Renderpfad, keine Ausweichvarianten.
 - Die Kurve wird im Hintergrund berechnet und als Vertex-Buffer auf die Grafikkarte geladen. Jeder Punkt trägt seinen Palettenwert (0..1), die Palette liegt als kleine Farbtextur (die vorhandene LUT mit 1024 Einträgen) daneben. Damit sind
   - Zoom, Drehung, Verschieben nur eine Matrix,
   - Palettenwechsel per Tippen nur ein Textur-Tausch, sofort sichtbar,
   - Farbfluss nur ein verschobener Phasenwert,
   - langsames Entstehen nur ein wachsender Ausschnitt des Buffers.
-- **Deckkraft und Mischung**: Die Überlagerung vieler halbtransparenter Linien wird je nach Qualitätsstufe in einem Fließkomma- oder 8-Bit-Puffer aufaddiert; „normal“, „add“, „multiply“ werden als Blend-Modi abgebildet. Bitgenau zum Druck muss es nicht sein.
+- **Deckkraft und Mischung**: Die Überlagerung vieler halbtransparenter Linien wird in einem Fließkomma-Puffer (RGBA16F) aufaddiert, ähnlich dem 16-Bit-Rasterizer des Desktops; „normal“, „add“, „multiply“ werden als Blend-Modi abgebildet. Bitgenau zum Druck muss es nicht sein.
 - **Strichstärke beim Zoom**: Standard „relativ zur Bildkante“ wie am Desktop. Option „haarfein“: Linien bleiben gleich dünn, beim Hineinzoomen erscheinen neue Details.
 - **Detailtiefe beim Zoom**: Die Kurve wird für den größten Zoom des Autopiloten berechnet; bei stärkerem Hand-Zoom wird im Hintergrund nachgerechnet.
 
 ### 8.4 Immersives Vollbild
 
-- System- und Navigationsleisten ausgeblendet; ein Wisch vom Rand holt sie kurz zurück (ab Android 4.4).
-- Unter Android 4.2 gibt es dieses dauerhafte Ausblenden noch nicht: Im Bildschirmschoner ist das Bild trotzdem randlos, weil Android dort selbst Vollbild schaltet. In der offenen App erscheint die Navigationsleiste bei Berührung wieder und verschwindet nach ein paar Sekunden; die Leiste wird bis dahin abgedunkelt.
+- System- und Navigationsleisten ausgeblendet; ein Wisch vom Rand holt sie kurz zurück, danach verschwinden sie wieder.
 - Ausrichtung frei, die Zeichnung bleibt quadratisch zentriert, der freie Rand hat die Hintergrundfarbe. Die Kamera-Aussparung wird als Fläche mitgenutzt.
 
 ### 8.5 Zielgeräte und Verteilung
 
-- **Ab Android 4.2 (API 17)**, damit das Galaxy Tab 2 mit seiner letzten offiziellen Version läuft. API 17 ist zugleich die Version, ab der es Bildschirmschoner gibt. Grafik ab **OpenGL ES 2.0**. Telefon und Tablet, Hoch- und Querformat.
-- Folgen der niedrigen Untergrenze: keine AndroidX-Bibliotheken (siehe 8.1), und der spätere Cloud-Sync liest auf alten Geräten einen gewöhnlichen Ordner im Gerätespeicher, den eine Sync-App füllt (die Ordnerauswahl des Systems gibt es erst ab Android 5). Auf neueren Geräten wird die Ordnerauswahl genutzt.
-- Gebaut wird mit aktuellem Android-Gradle-Plugin; ob es API 17 noch als Untergrenze akzeptiert, prüfe ich beim Aufsetzen des Projekts. Falls nicht, wird ein älteres Plugin für die App festgehalten.
+- **Ab Android 8.0 (API 26) mit OpenGL ES 3.2.** Das erfüllen praktisch alle Mittel- und Oberklassegeräte ab etwa 2017/2018. Telefon und Tablet, Hoch- und Querformat.
+- Geräte darunter werden nicht unterstützt (Entscheidung 11.12.: keine Performance-Kompromisse für Altgeräte). Die App deklariert ES 3.2 als Voraussetzung und prüft beim Start die Fließkomma-Puffer; fehlt etwas, zeigt sie einen klaren Hinweis statt einer schlechten Darstellung.
 - Verteilung: da laut Lizenz nur private Nutzung, als selbst signierte APK aus GitHub Releases (Build über GitHub Actions), kein Play Store.
 
 ## 9. Daten und Kompatibilität
@@ -189,7 +181,7 @@ Entschieden (11.12.): Der Umbau zu `core/` ist der erste Schritt. Vorschau und E
 | Phase | Inhalt | Ergebnis |
 |---|---|---|
 | 1 | `core/` aus dem Sketch herauslösen, Abgleichtest; Desktop: Herz-Schalter für Favoriten | gemeinsame Basis, Desktop unverändert bedienbar |
-| 2 | App: Renderer, Autopilot mit langsamem Entstehen und Kamerafahrt, Gesten, Favoriten per Wischen, Bildschirmschoner, Qualitätsstufen | App läuft als Bildschirmschoner und Bilderrahmen |
+| 2 | App: Renderer, Autopilot mit langsamem Entstehen und Kamerafahrt, Gesten, Favoriten per Wischen, Bildschirmschoner | App läuft als Bildschirmschoner und Bilderrahmen |
 | 3 | Morphing, weitere Übergänge, Bilderrahmen-Einrichtung, Nachtmodus | voller Autopilot |
 | 4 | Favoriten-Sync über einen Cloud-Ordner | Desktop-Favoriten erscheinen in der App |
 
@@ -197,6 +189,7 @@ Entschieden (11.12.): Der Umbau zu `core/` ist der erste Schritt. Vorschau und E
 
 - 11.12.: Android nur Visualisierung; Erstellung und Druck am Desktop.
 - 11.12.: Morphing ja; Favoriten per Wischen nach oben (App) und Herz-Schalter (Desktop); Cloud-Sync später; langsames Entstehen im Bildschirmschoner; Bilderrahmen auf Altgeräten; 100 Presets mitgeliefert; App als Unterordner im selben Repo.
-- 11.12.: `core/` als erster Schritt; Referenz-Altgerät Galaxy Tab 2 → Android 4.2, OpenGL ES 2.0.
+- 11.12.: `core/` als erster Schritt.
+- 11.12.: Keine Performance-Kompromisse für Altgeräte. Das Galaxy Tab 2 (Android 4.2, OpenGL ES 2.0) wird deshalb nicht unterstützt; Untergrenze Android 8.0 mit OpenGL ES 3.2, eine Qualitätsstufe.
 
 Keine offenen Fragen.
