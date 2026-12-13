@@ -8,11 +8,15 @@
   "machine": {
     "mode": "spirograph",
     "spirograph": {
-      "type": "epi",
       "ringTeeth": 96,
-      "wheelTeeth": 52,
       "penDistance": 60,
-      "speedRpm": 1
+      "wheels": [
+        {
+          "teeth": 52,
+          "type": "epi",
+          "speedRpm": 1
+        }
+      ]
     }
   },
   "pen": {

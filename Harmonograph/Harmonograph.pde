@@ -58,9 +58,12 @@ final LinkedHashMap<String, String> toggleDefs = new LinkedHashMap<String, Strin
 final HashMap<String, String> controlMode = new HashMap<String, String>();
 String buildMode = null;  // Modus, dem beim Aufbau neue Regler zugeordnet werden
 int epiSel = 0;           // Epizykel: gerade bearbeiteter Kreis (0-basiert)
+int spiroSel = 0;         // Spirograph: gerade bearbeitetes Rad (0-basiert)
 // Maschinenwerte der zuletzt benutzten anderen Modi, damit ein Wechsel hin und zurück nichts verliert
 final HashMap<String, JSONObject> machineStash = new HashMap<String, JSONObject>();
 final String[] MODE_LABELS = { "Harmonograph", "Spirograph", "Epizykel" };
+// Anzeige zu Palette.VARIANTS
+final String[] VARIANT_LABELS = { "Original", "Heller", "Dunkler", "Pastell", "Analog (+30°)", "Komplementär", "Triadisch (+120°)" };
 
 void settings() {
   size(1320, 900);
@@ -180,15 +183,20 @@ void drawArms(PGraphics pg, Drawing d, Machine m, double t, float scaleFactor) {
 void drawGears(PGraphics pg, Drawing d, Spirograph s, double t, float scaleFactor) {
   double[] q = new double[2];
   s.penOnCanvas(t, q);
-  float[] W = onCanvas(d, s, s.wheelX(), s.wheelY(), t);
+  double[] j = s.lastJoints.clone();
   float[] C = onCanvas(d, s, 0, 0, t);
   float[] P = mp(d, q, 0);
   tableCenter(pg, d, s, scaleFactor);
-  float ringD = (float) (2 * s.ringTeeth * d.scale), wheelD = (float) (2 * s.wheelTeeth * d.scale);
+  float ringD = (float) (2 * s.ringTeeth * d.scale);
   pg.stroke(255, 255, 255, 120);
   pg.ellipse(C[0], C[1], ringD, ringD);
-  pg.stroke(120, 200, 255, 200);
-  pg.ellipse(W[0], W[1], wheelD, wheelD);
+  float[] W = C;
+  for (int k = 0; k < s.wheels(); k++) {
+    W = onCanvas(d, s, j[2 * k + 2], j[2 * k + 3], t);
+    float wd = (float) (2 * s.wheelTeeth[k] * d.scale);
+    pg.stroke(120, 200, 255, k == s.wheels() - 1 ? 200 : 120);
+    pg.ellipse(W[0], W[1], wd, wd);
+  }
   pg.stroke(255, 220, 120, 200);
   pg.line(W[0], W[1], P[0], P[1]);
   penDot(pg, P, scaleFactor);
@@ -481,17 +489,23 @@ void buildUI() {
 
   y = y0;
   buildMode = Generator.SPIROGRAPH;
-  y = toggleRow(new String[] { "machine.spirograph.type" }, new String[] { "Rad rollt außen (Epitrochoide)" }, x, y) + 4;
   y = intSlider("machine.spirograph.ringTeeth", "Ring R (Zähne)", 10, 200, x, y, w, h) + dy;
-  y = intSlider("machine.spirograph.wheelTeeth", "Rad r (Zähne)", 4, 150, x, y, w, h) + dy;
-  y = slider("machine.spirograph.penDistance", "Stiftabstand d", 0, 200, x, y, w, h) + dy;
-  y = slider("machine.spirograph.speedRpm", "Tempo RPM", -5, 5, x, y, w, h) + dy;
+  y = intSlider("ui.spiro.count", "Anzahl Räder", 1, 4, x, y, w, h) + dy;
+  y = intSlider("ui.spiro.index", "Bearbeite Rad Nr.", 1, 4, x, y, w, h) + dy;
+  y = toggleRow(new String[] { "ui.spiro.epi" }, new String[] { "Rad rollt außen (Epitrochoide)" }, x, y) + 4;
+  y = intSlider("ui.spiro.teeth", "Rad r (Zähne)", 4, 150, x, y, w, h) + dy;
+  y = slider("ui.spiro.speedRpm", "Tempo RPM (Umlauf)", -5, 5, x, y, w, h) + dy;
+  y = slider("machine.spirograph.penDistance", "Stiftabstand d (letztes Rad)", 0, 200, x, y, w, h) + dy;
+  cp5.addTextlabel("spiroList").setPosition(x - 4, y).setColorValue(color(170)).setText("");
+  controlMode.put("spiroList", Generator.SPIROGRAPH);
+  y += 16;
   int ySpiro = y;
 
   y = y0;
   buildMode = Generator.EPICYCLES;
-  y = intSlider("ui.epi.count", "Anzahl Kreise", 1, Modes.EPI_MAX_CIRCLES, x, y, w, h) + dy;
-  y = intSlider("ui.epi.index", "Bearbeite Kreis Nr.", 1, Modes.EPI_MAX_CIRCLES, x, y, w, h) + dy;
+  // Bereiche passen sich der Anzahl an (syncUI): immer Platz für 4 weitere Kreise
+  y = intSlider("ui.epi.count", "Anzahl Kreise", 1, 8, x, y, w, h) + dy;
+  y = intSlider("ui.epi.index", "Bearbeite Kreis Nr.", 1, 8, x, y, w, h) + dy;
   y = slider("ui.epi.radius", "Radius", 0, 400, x, y, w, h) + dy;
   y = slider("ui.epi.rpm", "Frequenz (RPM)", -20, 20, x, y, w, h) + dy;
   y = slider("ui.epi.phaseDeg", "Phase °", 0, 360, x, y, w, h) + dy;
@@ -508,6 +522,8 @@ void buildUI() {
   y = yMax;
 
   y = section("Stift und Farbe", x, y + 4);
+  int variantY = y;
+  y += 24;
   y = slider("pen.alpha", "Deckkraft", 0, 1, x, y, w, h) + dy;
   y = slider("pen.strokeWidthRel", "Strichstärke (‰ der Kante)", 0.05f, 5, x, y, w, h) + dy;
   sliderDefs.get(nameOf("pen.strokeWidthRel"))[4] = "1000";
@@ -549,6 +565,7 @@ void buildUI() {
   list("lstBlend", "Mischung", Arrays.asList(Params.BLEND_MODES), 205, 36, 185);
   list("lstFavorite", "Favoriten (" + favs.files().size() + ")", favoriteLabels(), 10, 62, 185);
   list("lstMode", "Modus", Arrays.asList(MODE_LABELS), x, modeY, w);
+  list("lstVariant", "Farbvariante", Arrays.asList(VARIANT_LABELS), x, variantY, w);
   ((ScrollableList) cp5.getController("lstMode")).setHeight(80);
 
   updatingUI = false;
@@ -578,6 +595,13 @@ int intSlider(String path, String label, float min, float max, int x, int y, int
   sliderDefs.get(nameOf(path))[5] = "int";
   ((Slider) cp5.getController(nameOf(path))).setDecimalPrecision(0);
   return y;
+}
+
+/** Index der Farbvariante in pen.palette.variant (0 = Original). */
+int variantIndex() {
+  String v = params.pen().getJSONObject("palette").getString("variant", "original");
+  int i = Arrays.asList(Palette.VARIANTS).indexOf(v);
+  return max(0, i);
 }
 
 /** Zahl kurz und ohne überflüssige Nullen, z. B. 6, -4, 1.5. */
@@ -610,6 +634,8 @@ void updateModeVisibility() {
 String resolvePath(String path) {
   if (path.startsWith("ui.epi.") && !path.equals("ui.epi.count") && !path.equals("ui.epi.index"))
     return "machine.epicycles.circles." + epiSel + "." + path.substring(7);
+  if (path.startsWith("ui.spiro.") && !path.equals("ui.spiro.count") && !path.equals("ui.spiro.index"))
+    return "machine.spirograph.wheels." + spiroSel + "." + path.substring(9);
   return path;
 }
 
@@ -617,10 +643,26 @@ JSONArray epiCircles() {
   return params.machine().getJSONObject("epicycles").getJSONArray("circles");
 }
 
+JSONArray spiroWheels() {
+  return params.machine().getJSONObject("spirograph").getJSONArray("wheels");
+}
+
+/** Anzahl der Räder ändern; ein neues Rad rollt innen im letzten und hat etwa halb so viele Zähne. */
+void setSpiroCount(int n) {
+  JSONArray c = spiroWheels();
+  n = constrain(n, 1, Modes.SPIRO_MAX_WHEELS);
+  while (c.size() > n) c.remove(c.size() - 1);
+  while (c.size() < n) {
+    double t = c.getJSONObject(c.size() - 1).getDouble("teeth", 36);
+    c.append(Params.wheel(Math.max(4, Math.round(t * 0.45)), false, 1));
+  }
+  spiroSel = min(spiroSel, n - 1);
+}
+
 /** Anzahl der Epizykel-Kreise ändern; neue Kreise kleiner und schneller als der letzte. */
 void setEpiCount(int n) {
   JSONArray c = epiCircles();
-  n = constrain(n, 1, Modes.EPI_MAX_CIRCLES);
+  n = constrain(n, 1, Modes.EPI_MAX_CIRCLES);  // Schutzgrenze 256, praktisch frei
   while (c.size() > n) c.remove(c.size() - 1);
   while (c.size() < n) {
     JSONObject last = c.getJSONObject(c.size() - 1);
@@ -653,6 +695,7 @@ void setMode(String mode) {
   }
   params.normalize();
   epiSel = 0;
+  spiroSel = 0;
   galleryImg = null;
   syncUI();
   markDirty();
@@ -686,6 +729,7 @@ void syncUI() {
   Palette pal = lib.resolvePalette(params);
   String mode = params.mode();
   if (mode.equals(Generator.EPICYCLES)) epiSel = constrain(epiSel, 0, epiCircles().size() - 1);
+  if (mode.equals(Generator.SPIROGRAPH)) spiroSel = constrain(spiroSel, 0, spiroWheels().size() - 1);
   for (Map.Entry<String, String[]> e : sliderDefs.entrySet()) {
     if (!inMode(e.getKey(), mode)) continue;
     String path = e.getValue()[0];
@@ -693,6 +737,9 @@ void syncUI() {
     if (path.equals("ui.epi.count")) v = epiCircles().size();
     else if (path.equals("ui.epi.index")) v = epiSel + 1;
     else if (path.startsWith("ui.epi.")) v = params.get(resolvePath(path));
+    else if (path.equals("ui.spiro.count")) v = spiroWheels().size();
+    else if (path.equals("ui.spiro.index")) v = spiroSel + 1;
+    else if (path.startsWith("ui.spiro.")) v = params.get(resolvePath(path));
     else if (path.equals("pen.palette.cycles")) v = pal.cycles;
     else if (path.equals("pen.palette.phase")) v = pal.phase;
     else v = params.get(path);
@@ -714,14 +761,41 @@ void syncUI() {
   ((ScrollableList) cp5.getController("lstBlend")).setCaptionLabel("Mischung: " + params.blendMode());
   ((ScrollableList) cp5.getController("lstPreset")).setCaptionLabel("Preset: " + params.name());
   ((ScrollableList) cp5.getController("lstMode")).setCaptionLabel("Modus: " + modeLabel(mode));
+  ((ScrollableList) cp5.getController("lstVariant")).setCaptionLabel("Farbvariante: " + VARIANT_LABELS[variantIndex()]);
+  if (mode.equals(Generator.SPIROGRAPH)) {
+    JSONArray wl = spiroWheels();
+    int n = wl.size();
+    ((Slider) cp5.getController(nameOf("ui.spiro.count"))).setRange(1, max(4, n + 2));
+    ((Slider) cp5.getController(nameOf("ui.spiro.count"))).setValue(n);
+    ((Slider) cp5.getController(nameOf("ui.spiro.index"))).setRange(1, max(2, n));
+    ((Slider) cp5.getController(nameOf("ui.spiro.index"))).setValue(spiroSel + 1);
+    StringBuilder sb = new StringBuilder("Ring " + fmt(params.get("machine.spirograph.ringTeeth")));
+    for (int i = 0; i < n; i++) {
+      JSONObject k = wl.getJSONObject(i);
+      String t = ("epi".equals(k.getString("type", "hypo")) ? " außen " : " innen ") + fmt(k.getDouble("teeth", 0));
+      sb.append(i == spiroSel ? " [" + t.trim() + "]" : t);
+    }
+    ((Textlabel) cp5.getController("spiroList")).setText(sb.toString());
+  }
+  if (mode.equals(Generator.EPICYCLES)) {
+    int n = epiCircles().size();
+    ((Slider) cp5.getController(nameOf("ui.epi.count"))).setRange(1, max(8, n + 4));
+    ((Slider) cp5.getController(nameOf("ui.epi.count"))).setValue(n);
+    ((Slider) cp5.getController(nameOf("ui.epi.index"))).setRange(1, max(2, n));
+    ((Slider) cp5.getController(nameOf("ui.epi.index"))).setValue(epiSel + 1);
+  }
   if (mode.equals(Generator.EPICYCLES)) {
     StringBuilder sb = new StringBuilder();
     JSONArray c = epiCircles();
-    for (int i = 0; i < c.size(); i++) {
+    // bei vielen Kreisen nur ein Fenster um den gewählten zeigen
+    int from = max(0, min(epiSel - 5, c.size() - 12)), to = min(c.size(), from + 12);
+    if (from > 0) sb.append("…  ");
+    for (int i = from; i < to; i++) {
       JSONObject k = c.getJSONObject(i);
       sb.append(i == epiSel ? "[" : "").append(fmt(k.getDouble("rpm", 0)))
-        .append(i == epiSel ? "]" : "").append(i < c.size() - 1 ? "  " : "");
+        .append(i == epiSel ? "]" : "").append(i < to - 1 ? "  " : "");
     }
+    if (to < c.size()) sb.append("  …");
     ((Textlabel) cp5.getController("epiList")).setText("Frequenzen: " + sb);
   }
   updateModeVisibility();
@@ -734,7 +808,7 @@ boolean toggleState(String path, Palette pal) {
   if (path.equals("ui.favorite")) return favs.contains(params, pal);
   if (path.equals("export.background")) return !params.blackBackground();
   if (path.equals("pen.palette.mirror")) return pal.mirror;
-  if (path.equals("machine.spirograph.type")) return "epi".equals(params.machine().getJSONObject("spirograph").getString("type", "hypo"));
+  if (path.equals("ui.spiro.epi")) return "epi".equals(spiroWheels().getJSONObject(spiroSel).getString("type", "hypo"));
   String[] k = path.split("\\.");
   return params.json.getJSONObject(k[0]).getBoolean(k[1], false);
 }
@@ -748,6 +822,9 @@ void controlEvent(ControlEvent ev) {
     String path = sliderDefs.get(name)[0];
     v /= parseFloat(sliderDefs.get(name)[4]);
     if (sliderDefs.get(name)[5].equals("int")) v = Math.round(v);
+    if (path.equals("ui.spiro.count")) { setSpiroCount((int) v); syncUI(); markDirty(); return; }
+    if (path.equals("ui.spiro.index")) { spiroSel = constrain((int) v - 1, 0, spiroWheels().size() - 1); syncUI(); return; }
+    if (path.startsWith("ui.spiro.")) { params.set(resolvePath(path), v); syncUI(); markDirty(); return; }
     if (path.equals("ui.epi.count")) { setEpiCount((int) v); syncUI(); markDirty(); return; }
     if (path.equals("ui.epi.index")) { epiSel = constrain((int) v - 1, 0, epiCircles().size() - 1); syncUI(); return; }
     if (path.startsWith("ui.epi.")) {
@@ -768,7 +845,7 @@ void controlEvent(ControlEvent ev) {
     else if (path.equals("ui.favorite")) setFavorite(on);
     else if (path.equals("export.background")) { params.export().setString("background", on ? "white" : "black"); markDirty(); }
     else if (path.equals("pen.palette.mirror")) { params.pen().getJSONObject("palette").setBoolean("mirror", on); markDirty(); }
-    else if (path.equals("machine.spirograph.type")) { params.machine().getJSONObject("spirograph").setString("type", on ? "epi" : "hypo"); markDirty(); }
+    else if (path.equals("ui.spiro.epi")) { spiroWheels().getJSONObject(spiroSel).setString("type", on ? "epi" : "hypo"); syncUI(); markDirty(); }
     else {
       String[] k = path.split("\\.");
       params.json.getJSONObject(k[0]).setBoolean(k[1], on);
@@ -786,7 +863,15 @@ void controlEvent(ControlEvent ev) {
   } else if (name.equals("lstPalette")) {
     JSONObject pal = new JSONObject();
     pal.setString("ref", lib.paletteNames().get((int) v));
+    // gewählte Farbvariante bleibt beim Palettenwechsel erhalten
+    String variant = params.pen().getJSONObject("palette").getString("variant", null);
+    if (variant != null) pal.setString("variant", variant);
     params.pen().setJSONObject("palette", pal);
+    syncUI();
+    markDirty();
+  } else if (name.equals("lstVariant")) {
+    JSONObject pal = params.pen().getJSONObject("palette");
+    if ((int) v == 0) pal.remove("variant"); else pal.setString("variant", Palette.VARIANTS[(int) v]);
     syncUI();
     markDirty();
   } else if (name.equals("lstMapping")) {

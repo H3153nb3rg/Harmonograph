@@ -15,7 +15,7 @@ import javax.microedition.khronos.opengles.GL10;
  * Vollbild-Zeichenfläche für App und Bildschirmschoner (Konzept 6 und 7).
  *
  * Gesten: Wischen links/rechts = anderes Modell, Wischen nach oben = Favorit,
- * Tippen = nächste Palette, zwei Finger = Zoom, Drehung, Verschieben,
+ * Wischen nach unten = Farbvariante, Tippen = nächste Palette, zwei Finger = Zoom, Drehung, Verschieben,
  * langes Drücken = Menü (über den Callback).
  */
 @SuppressLint("ViewConstructor")
@@ -72,6 +72,10 @@ final class HarmonographView extends GLSurfaceView implements GLSurfaceView.Rend
         }
         if (-dy > Math.abs(dx) && -dy > min) {
           queueEvent(() -> { if (show != null) show.toggleFavorite(); });
+          return true;
+        }
+        if (dy > Math.abs(dx) && dy > min) {
+          queueEvent(() -> { if (show != null) show.nextVariant(); });
           return true;
         }
         return false;

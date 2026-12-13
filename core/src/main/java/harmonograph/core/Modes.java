@@ -11,7 +11,8 @@ package harmonograph.core;
  *   alle Modi: canvasRotationRpm (Drehtisch, fehlt = 0)
  *   spirograph/epicycles zusätzlich: table{ offsetX, offsetY } (Mechanik neben der Drehmitte, fehlt = 0)
  *   harmonograph: canvasRotationRpm, base{...}, leftHand{...}, rightHand{...}
- *   spirograph:   spirograph{ type: "hypo"|"epi", ringTeeth, wheelTeeth, penDistance, speedRpm }
+ *   spirograph:   spirograph{ ringTeeth, penDistance, wheels: [ { teeth, type: "hypo"|"epi", speedRpm }, ... ] }
+ *                 (älteres Format mit einem Rad: type, wheelTeeth, speedRpm direkt im Abschnitt)
  *   epicycles:    epicycles{ circles: [ { radius, rpm, phaseDeg }, ... ] }
  */
 public final class Modes {
@@ -29,7 +30,9 @@ public final class Modes {
   public static final String SPIRO_TYPE = "hypo";
   public static final double SPIRO_RING = 105, SPIRO_WHEEL = 36, SPIRO_PEN = 30, SPIRO_RPM = 1;
   public static final double[][] EPI_CIRCLES = { { 200, 1, 0 }, { 70, -4, 0 }, { 30, 6, 90 } }; // radius, rpm, phaseDeg
-  public static final int EPI_MAX_CIRCLES = 8;
+  /** Nur Schutz vor unsinnigen Dateien; in der Oberfläche ist die Anzahl frei. */
+  public static final int EPI_MAX_CIRCLES = 256;
+  public static final int SPIRO_MAX_WHEELS = 64;
 
   public static String mode(Reader m) {
     String s = m.str("mode", Generator.HARMONOGRAPH);
@@ -64,13 +67,27 @@ public final class Modes {
     return g;
   }
 
+  /**
+   * Spirograph: Räderkette aus spirograph.wheels (je teeth, type, speedRpm).
+   * Ältere Dateien mit nur einem Rad (type, wheelTeeth, speedRpm direkt im
+   * Abschnitt) werden wie eine Kette mit diesem einen Rad gelesen.
+   */
   public static Spirograph spirograph(Reader m) {
-    return new Spirograph(
-      m.num("spirograph.ringTeeth", SPIRO_RING),
-      m.num("spirograph.wheelTeeth", SPIRO_WHEEL),
-      m.num("spirograph.penDistance", SPIRO_PEN),
-      "epi".equals(m.str("spirograph.type", SPIRO_TYPE)),
-      m.num("spirograph.speedRpm", SPIRO_RPM));
+    double ring = m.num("spirograph.ringTeeth", SPIRO_RING), pen = m.num("spirograph.penDistance", SPIRO_PEN);
+    int n = Math.min(SPIRO_MAX_WHEELS, m.size("spirograph.wheels"));
+    if (n == 0) {
+      return new Spirograph(ring, m.num("spirograph.wheelTeeth", SPIRO_WHEEL), pen,
+        "epi".equals(m.str("spirograph.type", SPIRO_TYPE)), m.num("spirograph.speedRpm", SPIRO_RPM));
+    }
+    double[] teeth = new double[n], rpm = new double[n];
+    boolean[] epi = new boolean[n];
+    for (int k = 0; k < n; k++) {
+      String p = "spirograph.wheels." + k + ".";
+      teeth[k] = m.num(p + "teeth", SPIRO_WHEEL);
+      epi[k] = "epi".equals(m.str(p + "type", SPIRO_TYPE));
+      rpm[k] = m.num(p + "speedRpm", SPIRO_RPM);
+    }
+    return new Spirograph(ring, pen, teeth, epi, rpm);
   }
 
   public static Epicycles epicycles(Reader m) {

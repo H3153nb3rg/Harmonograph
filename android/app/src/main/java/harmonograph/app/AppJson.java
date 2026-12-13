@@ -80,9 +80,24 @@ final class AppJson {
     String mode = Modes.mode(reader(m));
     if (mode.equals(Generator.SPIROGRAPH)) {
       JSONObject s = obj(m, "spirograph");
-      def(s, "type", Modes.SPIRO_TYPE);
-      def(s, "ringTeeth", Modes.SPIRO_RING); def(s, "wheelTeeth", Modes.SPIRO_WHEEL);
-      def(s, "penDistance", Modes.SPIRO_PEN); def(s, "speedRpm", Modes.SPIRO_RPM);
+      def(s, "ringTeeth", Modes.SPIRO_RING); def(s, "penDistance", Modes.SPIRO_PEN);
+      JSONArray w = s.optJSONArray("wheels");
+      if (w == null || w.length() == 0) {
+        // älteres Format mit einem Rad direkt im Abschnitt: in die Räderliste übernehmen
+        w = new JSONArray();
+        JSONObject k = new JSONObject();
+        put(k, "teeth", s.optDouble("wheelTeeth", Modes.SPIRO_WHEEL));
+        put(k, "type", "epi".equals(s.optString("type", Modes.SPIRO_TYPE)) ? "epi" : "hypo");
+        put(k, "speedRpm", s.optDouble("speedRpm", Modes.SPIRO_RPM));
+        w.put(k);
+        put(s, "wheels", w);
+      }
+      s.remove("type"); s.remove("wheelTeeth"); s.remove("speedRpm");
+      for (int i = 0; i < w.length(); i++) {
+        JSONObject k = w.optJSONObject(i);
+        if (k == null) continue;
+        def(k, "teeth", Modes.SPIRO_WHEEL); def(k, "type", Modes.SPIRO_TYPE); def(k, "speedRpm", Modes.SPIRO_RPM);
+      }
     } else if (mode.equals(Generator.EPICYCLES)) {
       JSONObject e = obj(m, "epicycles");
       JSONArray c = e.optJSONArray("circles");
@@ -170,6 +185,7 @@ final class AppJson {
       alpha[i] = (float) s.optDouble("alpha", 1);
     }
     p.setStops(pos, rgb, alpha);
+    p.applyVariant(o.optString("variant", "original"));
     return p;
   }
 

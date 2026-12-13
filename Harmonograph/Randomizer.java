@@ -24,37 +24,52 @@ public class Randomizer {
   static final int[] RINGS = { 96, 105, 120, 144, 150 };
 
   /**
-   * Spirograph: Ring aus einem üblichen Set, Rad mit 15 bis 90 Zähnen, das sich
-   * erst nach mindestens 3 Umläufen schließt (sonst wird das Bild zu schlicht),
-   * Stift zwischen 30 % und 130 % des Radradius; außen rollend mit 35 %.
+   * Spirograph: Ring aus einem üblichen Set, 1 bis 3 Räder. Rad 1 hat 15 bis 90
+   * Zähne und schließt sich erst nach mindestens 3 Umläufen (sonst wird das Bild
+   * zu schlicht), außen rollend mit 35 %. Weitere Räder sind kleiner als ihr
+   * Vorgänger (innen) oder beliebig (außen, 30 %) und laufen mit ±1..3 RPM um.
+   * Stift zwischen 30 % und 130 % des letzten Radradius.
    */
   public static Params spirograph(Params base, Random rnd) {
     Params p = base.copy();
     int R = RINGS[rnd.nextInt(RINGS.length)];
-    boolean epi = rnd.nextDouble() < 0.35;
-    int maxR = epi ? 90 : Math.min(90, R - 8);
-    int r;
-    do r = 15 + rnd.nextInt(maxR - 15 + 1); while (r / gcd(R, r) < 3 || r == R);
-    double d = Math.round(r * (0.3 + rnd.nextDouble()));
-    JSONObject s = Params.obj(p.machine(), "spirograph");
-    s.setString("type", epi ? "epi" : "hypo");
+    // 1 Rad (55 %), 2 Räder (35 %) oder 3 Räder (10 %)
+    double u = rnd.nextDouble();
+    int n = u < 0.55 ? 1 : u < 0.9 ? 2 : 3;
+    JSONArray wl = new JSONArray();
+    int parent = R;
+    double reach = 0;
+    for (int k = 0; k < n; k++) {
+      boolean epi = rnd.nextDouble() < (k == 0 ? 0.35 : 0.3);
+      int lo = k == 0 ? 15 : 6, hi = epi ? (k == 0 ? 90 : Math.max(lo, parent)) : Math.min(k == 0 ? 90 : parent - 3, parent - 3);
+      if (hi < lo) { epi = true; hi = Math.max(lo, parent); }
+      int r, tries = 0;
+      do r = lo + rnd.nextInt(hi - lo + 1); while ((r / gcd(parent, r) < 3 || r == parent) && ++tries < 50);
+      // weitere Stufen drehen mit kleinen ganzen Verhältnissen, damit sich die Figur schließt
+      double speed = k == 0 ? 1 : (rnd.nextDouble() < 0.5 ? -1 : 1) * (1 + rnd.nextInt(3));
+      wl.append(Params.wheel(r, epi, speed));
+      reach += epi ? parent + r : parent - r;
+      parent = r;
+    }
+    double d = Math.round(parent * (0.3 + rnd.nextDouble()));
+    JSONObject s = new JSONObject();
     s.setInt("ringTeeth", R);
-    s.setInt("wheelTeeth", r);
     s.setDouble("penDistance", d);
-    if (!s.hasKey("speedRpm")) s.setInt("speedRpm", 1);
-    randomTable(p, rnd, epi ? R + r + d : R - r + d);
+    s.setJSONArray("wheels", wl);
+    p.machine().setJSONObject("spirograph", s);
+    randomTable(p, rnd, reach + d);
     return finish(p, "spirograph");
   }
 
   /**
-   * Epizykel: 2 bis 5 Kreise. Erster Kreis dreht mit 1 RPM, alle anderen mit
+   * Epizykel: 2 bis 6 Kreise. Erster Kreis dreht mit 1 RPM, alle anderen mit
    * 1 + s·j (j = -4..4, ohne 0, paarweise verschieden), daher s-zählige
    * Symmetrie (s = 2..9). Radien schrumpfen je Kreis auf 25 % bis 70 %.
    * Gleitkomma-Rundung (z. B. 6.02) ist unkritisch, die Periode wird rational genähert.
    */
   public static Params epicycles(Params base, Random rnd) {
     Params p = base.copy();
-    int n = 2 + rnd.nextInt(4);
+    int n = 2 + rnd.nextInt(5);
     int sym = 2 + rnd.nextInt(8);
     Set<Integer> used = new HashSet<Integer>();
     used.add(1);
