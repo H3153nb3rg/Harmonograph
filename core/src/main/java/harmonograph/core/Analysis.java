@@ -11,11 +11,10 @@ public class Analysis {
 
   public static final long MAX_POINTS = 6_000_000L;
 
-  public static Analysis of(Machine m, double maxMinutes) {
+  public static Analysis of(Generator m, double maxMinutes) {
     Analysis a = new Analysis();
     a.period = m.period(maxMinutes);
-    double reach = Math.abs(m.offsetX) + Math.abs(m.offsetY) + m.handDistance
-      + m.rightArm1 + m.rightArm2 + Math.abs(m.rightExt);
+    double reach = m.reach();
     PathTracer pt = new PathTracer(m, a.period, Math.max(reach, 1) / 2000.0);
     double r2max = 0;
     while (pt.next()) {

@@ -2,7 +2,7 @@ package harmonograph.app;
 
 import harmonograph.core.Analysis;
 import harmonograph.core.ColorMapping;
-import harmonograph.core.Machine;
+import harmonograph.core.Generator;
 import harmonograph.core.Palette;
 import harmonograph.core.PathTracer;
 import java.nio.ByteBuffer;
@@ -57,7 +57,7 @@ final class Curve {
   }
 
   static Curve build(String name, JSONObject params, Palette pal, double maxZoom, Cancel cancel) {
-    Machine m = AppJson.machine(params.optJSONObject("machine"));
+    Generator m = AppJson.generator(params.optJSONObject("machine"));
     double maxMinutes = AppJson.obj(params, "render").optDouble("maxMinutes", 5000);
     Analysis a = Analysis.of(m, maxMinutes);
     if (cancel.cancelled()) return null;

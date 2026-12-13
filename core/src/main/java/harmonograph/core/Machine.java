@@ -13,7 +13,7 @@ package harmonograph.core;
  * und t = Schritte/360 ergibt penOnCanvas() dieselben Punkte (Abweichung
  * unter 1e-4 Einheiten über 3000 Schritte für alle 100 Galerie-Presets).
  */
-public class Machine {
+public class Machine extends Generator {
   public double canvasRpm;
   public double offsetX, offsetY, handDistance;
   public double leftRpm, leftArm1, leftArm2, leftOffsetRad;
@@ -29,6 +29,7 @@ public class Machine {
    * Stiftposition auf der Zeichenfläche (bereits um +phiC gedreht).
    * @return false, wenn die Stellung mechanisch unmöglich ist (kein Kreisschnitt)
    */
+  @Override
   public boolean penOnCanvas(double t, double[] out) {
     final double TWO_PI = Math.PI * 2;
     double lx = offsetX - handDistance / 2, ly = offsetY;
@@ -71,6 +72,7 @@ public class Machine {
   }
 
   /** Größter Betrag der Drehzahlen (für die Schrittweite). */
+  @Override
   public double maxAbsRpm() {
     double m = Math.max(Math.abs(leftRpm), Math.max(Math.abs(rightRpm), Math.abs(canvasRpm)));
     return m < 1e-9 ? 1 : m;
@@ -80,45 +82,14 @@ public class Machine {
    * Periode in Minuten: kgV der Einzelperioden 1/|n| (Drehzahlen rational genähert).
    * Gibt maxMinutes zurück, wenn keine kurze gemeinsame Periode existiert.
    */
+  @Override
   public double period(double maxMinutes) {
-    double[] rpms = { leftRpm, rightRpm, canvasRpm };
-    long num = 0, den = 0; // Periode = num/den
-    for (double n : rpms) {
-      if (Math.abs(n) < 1e-9) continue;
-      long[] pq = rational(Math.abs(n), 1e-6, 100000);
-      if (pq == null) return maxMinutes;
-      // Periode von n = p/q ist q/p
-      long pn = pq[1], pd = pq[0];
-      if (num == 0) { num = pn; den = pd; }
-      else {
-        num = lcm(num, pn);
-        den = gcd(den, pd);
-        if (num <= 0 || num > 1_000_000_000L) return maxMinutes;
-      }
-    }
-    if (num == 0) return 1; // alles steht still
-    double T = (double) num / den;
-    return Math.min(T, maxMinutes);
+    return periodOf(new double[] { leftRpm, rightRpm, canvasRpm }, maxMinutes);
   }
 
-  static long gcd(long a, long b) { while (b != 0) { long t = a % b; a = b; b = t; } return Math.abs(a); }
-  static long lcm(long a, long b) { return a / gcd(a, b) * b; }
-
-  /** Kettenbruch-Näherung x ≈ p/q mit relativer Toleranz. */
-  static long[] rational(double x, double tol, long maxDen) {
-    long p0 = 0, q0 = 1, p1 = 1, q1 = 0;
-    double v = x;
-    for (int i = 0; i < 64; i++) {
-      long a = (long) Math.floor(v);
-      long p2 = a * p1 + p0, q2 = a * q1 + q0;
-      if (q2 > maxDen) break;
-      p0 = p1; q0 = q1; p1 = p2; q1 = q2;
-      if (Math.abs(x - (double) p1 / q1) <= tol * Math.max(1, x)) return new long[] { p1, q1 };
-      double frac = v - a;
-      if (frac < 1e-12) break;
-      v = 1 / frac;
-    }
-    if (q1 != 0 && Math.abs(x - (double) p1 / q1) <= tol * Math.max(1, x)) return new long[] { p1, q1 };
-    return null;
+  @Override
+  public double reach() {
+    return Math.abs(offsetX) + Math.abs(offsetY) + handDistance
+      + rightArm1 + rightArm2 + Math.abs(rightExt);
   }
 }

@@ -7,7 +7,7 @@ package harmonograph.core;
  * die Kurve im Zielraster glatt bleibt.
  */
 public class PathTracer {
-  final Machine m;
+  final Generator m;
   public final double T;
   final double maxSeg, dtMax, dtMin;
   double dt;
@@ -24,7 +24,7 @@ public class PathTracer {
   private boolean hasDir;
   private final double[] q = new double[2];
 
-  public PathTracer(Machine m, double period, double maxSeg) {
+  public PathTracer(Generator m, double period, double maxSeg) {
     this.m = m;
     this.T = period;
     this.maxSeg = maxSeg;

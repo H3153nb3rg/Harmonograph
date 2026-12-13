@@ -6,7 +6,7 @@ import harmonograph.core.*;
  */
 public class Drawing {
   public final Params params;
-  public final Machine machine;
+  public final Generator machine;
   public final Analysis analysis;
   public final Palette palette;
   public final Raster16 raster;
@@ -19,7 +19,7 @@ public class Drawing {
   double lastPx, lastPy;
   public long segments;
 
-  public Drawing(Params params, Machine machine, Analysis analysis, Palette palette, int size) {
+  public Drawing(Params params, Generator machine, Analysis analysis, Palette palette, int size) {
     this.params = params;
     this.machine = machine;
     this.analysis = analysis;

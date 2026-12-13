@@ -9,6 +9,7 @@ import harmonograph.core.*;
  * Simulierte Zeichenmaschine mit zwei Armen und drehender Zeichenfläche
  * (Prinzip von htmlspirograph.com), mit Farbpaletten, 16-Bit-PNG mit 360 dpi,
  * SVG, MP4 des Zeichenvorgangs und eingebetteten Parametern.
+ * Weitere Modi: Spirograph (Hypo-/Epitrochoide) und Epizykel (Fourier-Kreise).
  *
  * Benötigte Bibliotheken (Sketch > Bibliothek importieren > Bibliotheken verwalten):
  *   - ControlP5
@@ -30,7 +31,7 @@ Library lib;
 Favorites favs;
 Params params;
 Palette palette;
-Machine machine;
+Generator machine;
 Analysis analysis;
 Drawing preview;
 PImage previewImg;
@@ -53,6 +54,13 @@ int previewX, previewY, previewSize;
 final LinkedHashMap<String, String[]> sliderDefs = new LinkedHashMap<String, String[]>();
 // Schalter: Name -> JSON-Pfad
 final LinkedHashMap<String, String> toggleDefs = new LinkedHashMap<String, String>();
+// Regler und Schalter, die nur in einem Modus sichtbar sind: Name -> Modus
+final HashMap<String, String> controlMode = new HashMap<String, String>();
+String buildMode = null;  // Modus, dem beim Aufbau neue Regler zugeordnet werden
+int epiSel = 0;           // Epizykel: gerade bearbeiteter Kreis (0-basiert)
+// Maschinenwerte der zuletzt benutzten anderen Modi, damit ein Wechsel hin und zurück nichts verliert
+final HashMap<String, JSONObject> machineStash = new HashMap<String, JSONObject>();
+final String[] MODE_LABELS = { "Harmonograph", "Spirograph", "Epizykel" };
 
 void settings() {
   size(1320, 900);
@@ -69,7 +77,9 @@ void setup() {
   previewY = (height - previewSize) / 2;
   buildUI();
   List<String> names = lib.presetNames();
-  if (names.size() > 0) loadPreset(names.get(names.size() - 1));
+  String start = null;
+  for (String n : names) if (start == null || n.startsWith("hs")) start = n; // letztes Galerie-Preset
+  if (start != null) loadPreset(start);
   else setParams(Params.defaults());
 }
 
@@ -113,7 +123,7 @@ void draw() {
 void rebuildPreview() {
   dirty = false;
   try {
-    machine = CoreJson.machine(params.machine());
+    machine = CoreJson.generator(params.machine());
     analysis = Analysis.of(machine, params.render().getDouble("maxMinutes", 5000));
     palette = lib.resolvePalette(params);
     preview = new Drawing(params, machine, analysis, palette, previewSize);
@@ -123,6 +133,7 @@ void rebuildPreview() {
     previewImg.updatePixels();
     String info = String.format(Locale.ROOT, "Periode %.2f min%s", analysis.period, analysis.truncated ? " (gekürzt)" : "");
     if (analysis.gaps > 0) info += ", " + analysis.gaps + "× mechanisch unmöglich (Stift abgehoben)";
+    info = modeLabel(params.mode()) + " · " + info;
     setInfo(info);
     syncFavorite();
   } catch (Exception e) {
@@ -131,20 +142,29 @@ void rebuildPreview() {
   }
 }
 
-/** Arme der Maschine in Koordinaten der Zeichenfläche einzeichnen. */
-void drawMachine(PGraphics pg, Drawing d, Machine m, double t, float scaleFactor) {
-  double[] tmp = new double[2];
-  m.penOnCanvas(t, tmp);
-  double a = m.lastCanvasAngle;
+/** Mechanik (Arme, Zahnräder oder Kreise) in Koordinaten der Zeichenfläche einzeichnen. */
+void drawMachine(PGraphics pg, Drawing d, Generator gen, double t, float scaleFactor) {
   float ox = pg == g ? previewX : 0, oy = pg == g ? previewY : 0;
-  float[] L = mp(d, m.lastL, a), R = mp(d, m.lastR, a), PL = mp(d, m.lastPL, a), PR = mp(d, m.lastPR, a);
-  float[] J = mp(d, m.lastJ, a), S = mp(d, m.lastS, a);
   pg.pushStyle();
   pg.pushMatrix();
   pg.translate(ox, oy);
   pg.strokeWeight(1.5f * scaleFactor);
-  pg.stroke(255, 255, 255, 160);
   pg.noFill();
+  if (gen instanceof Machine) drawArms(pg, d, (Machine) gen, t, scaleFactor);
+  else if (gen instanceof Spirograph) drawGears(pg, d, (Spirograph) gen, t, scaleFactor);
+  else if (gen instanceof Epicycles) drawCircles(pg, d, (Epicycles) gen, t, scaleFactor);
+  pg.popMatrix();
+  pg.popStyle();
+}
+
+/** Harmonograph: Hände, Arme und Stift. */
+void drawArms(PGraphics pg, Drawing d, Machine m, double t, float scaleFactor) {
+  double[] tmp = new double[2];
+  m.penOnCanvas(t, tmp);
+  double a = m.lastCanvasAngle;
+  float[] L = mp(d, m.lastL, a), R = mp(d, m.lastR, a), PL = mp(d, m.lastPL, a), PR = mp(d, m.lastPR, a);
+  float[] J = mp(d, m.lastJ, a), S = mp(d, m.lastS, a);
+  pg.stroke(255, 255, 255, 160);
   pg.ellipse(L[0], L[1], 8 * scaleFactor, 8 * scaleFactor);
   pg.ellipse(R[0], R[1], 8 * scaleFactor, 8 * scaleFactor);
   pg.stroke(120, 200, 255, 200);
@@ -153,11 +173,48 @@ void drawMachine(PGraphics pg, Drawing d, Machine m, double t, float scaleFactor
   pg.stroke(255, 220, 120, 200);
   pg.line(PL[0], PL[1], J[0], J[1]);
   pg.line(PR[0], PR[1], S[0], S[1]);
+  penDot(pg, S, scaleFactor);
+}
+
+/** Spirograph: fester Ring, rollendes Rad, Stiftloch. */
+void drawGears(PGraphics pg, Drawing d, Spirograph s, double t, float scaleFactor) {
+  double[] q = new double[2];
+  s.penOnCanvas(t, q);
+  float[] C = mp(d, new double[] { 0, 0 }, 0);
+  float[] W = mp(d, new double[] { s.wheelX(), s.wheelY() }, 0);
+  float[] P = mp(d, q, 0);
+  float ringD = (float) (2 * s.ringTeeth * d.scale), wheelD = (float) (2 * s.wheelTeeth * d.scale);
+  pg.stroke(255, 255, 255, 120);
+  pg.ellipse(C[0], C[1], ringD, ringD);
+  pg.stroke(120, 200, 255, 200);
+  pg.ellipse(W[0], W[1], wheelD, wheelD);
+  pg.stroke(255, 220, 120, 200);
+  pg.line(W[0], W[1], P[0], P[1]);
+  penDot(pg, P, scaleFactor);
+}
+
+/** Epizykel: Kreisbahnen und Zeiger. */
+void drawCircles(PGraphics pg, Drawing d, Epicycles e, double t, float scaleFactor) {
+  double[] q = new double[2];
+  e.penOnCanvas(t, q);
+  double[] j = e.lastJoints;
+  for (int k = 0; k < e.count(); k++) {
+    float[] A = mp(d, new double[] { j[2 * k], j[2 * k + 1] }, 0);
+    float[] B = mp(d, new double[] { j[2 * k + 2], j[2 * k + 3] }, 0);
+    float dia = (float) (2 * Math.abs(e.radius[k]) * d.scale);
+    pg.stroke(255, 255, 255, 70);
+    pg.ellipse(A[0], A[1], dia, dia);
+    pg.stroke(120, 200, 255, 200);
+    pg.line(A[0], A[1], B[0], B[1]);
+  }
+  penDot(pg, mp(d, q, 0), scaleFactor);
+}
+
+void penDot(PGraphics pg, float[] S, float scaleFactor) {
   pg.noStroke();
   pg.fill(255, 80, 80);
   pg.ellipse(S[0], S[1], 6 * scaleFactor, 6 * scaleFactor);
-  pg.popMatrix();
-  pg.popStyle();
+  pg.noFill();
 }
 
 float[] mp(Drawing d, double[] p, double a) {
@@ -290,7 +347,7 @@ void startVideo() {
 /** MP4 des Zeichenvorgangs (Konzept 6.4), Frame für Frame in draw(). */
 class VideoJob {
   final Params p;
-  final Machine m;
+  final Generator m;
   final Analysis a;
   final Drawing d;
   final PGraphics pg;
@@ -306,7 +363,7 @@ class VideoJob {
     p = params;
     Palette pal = lib.resolvePalette(p);
     Library.embedPalette(p, pal);
-    m = CoreJson.machine(p.machine());
+    m = CoreJson.generator(p.machine());
     a = Analysis.of(m, p.render().getDouble("maxMinutes", 5000));
     int size = p.video().getInt("sizePx", 1080);
     int fps = p.video().getInt("fps", 30);
@@ -384,6 +441,10 @@ void buildUI() {
   toggleRow(new String[] { "ui.favorite" }, new String[] { "Favorit (F)" }, 205, 65);
 
   y = section("Maschine", x, y);
+  int modeY = y;
+  y += 24;
+  int y0 = y, yMax = y;
+  buildMode = Generator.HARMONOGRAPH;
   y = slider("machine.canvasRotationRpm", "Zeichenfläche RPM", -20, 20, x, y, w, h) + dy;
   y = slider("machine.base.offsetX", "Basis X", -1500, 1500, x, y, w, h) + dy;
   y = slider("machine.base.offsetY", "Basis Y", -1500, 1500, x, y, w, h) + dy;
@@ -396,6 +457,30 @@ void buildUI() {
   y = slider("machine.rightHand.arm1Length", "Rechts Arm 1", 0, 800, x, y, w, h) + dy;
   y = slider("machine.rightHand.arm2Length", "Rechts Arm 2", 0, 2000, x, y, w, h) + dy;
   y = slider("machine.rightHand.arm2Extension", "Rechts Verlängerung", -500, 800, x, y, w, h) + dy;
+  yMax = max(yMax, y);
+
+  y = y0;
+  buildMode = Generator.SPIROGRAPH;
+  y = toggleRow(new String[] { "machine.spirograph.type" }, new String[] { "Rad rollt außen (Epitrochoide)" }, x, y) + 4;
+  y = intSlider("machine.spirograph.ringTeeth", "Ring R (Zähne)", 10, 200, x, y, w, h) + dy;
+  y = intSlider("machine.spirograph.wheelTeeth", "Rad r (Zähne)", 4, 150, x, y, w, h) + dy;
+  y = slider("machine.spirograph.penDistance", "Stiftabstand d", 0, 200, x, y, w, h) + dy;
+  y = slider("machine.spirograph.speedRpm", "Tempo RPM", -5, 5, x, y, w, h) + dy;
+  yMax = max(yMax, y);
+
+  y = y0;
+  buildMode = Generator.EPICYCLES;
+  y = intSlider("ui.epi.count", "Anzahl Kreise", 1, Modes.EPI_MAX_CIRCLES, x, y, w, h) + dy;
+  y = intSlider("ui.epi.index", "Bearbeite Kreis Nr.", 1, Modes.EPI_MAX_CIRCLES, x, y, w, h) + dy;
+  y = slider("ui.epi.radius", "Radius", 0, 400, x, y, w, h) + dy;
+  y = slider("ui.epi.rpm", "Frequenz (RPM)", -20, 20, x, y, w, h) + dy;
+  y = slider("ui.epi.phaseDeg", "Phase °", 0, 360, x, y, w, h) + dy;
+  cp5.addTextlabel("epiList").setPosition(x - 4, y).setColorValue(color(170)).setText("");
+  controlMode.put("epiList", Generator.EPICYCLES);
+  y += 16;
+  yMax = max(yMax, y);
+  buildMode = null;
+  y = yMax;
 
   y = section("Stift und Farbe", x, y + 4);
   y = slider("pen.alpha", "Deckkraft", 0, 1, x, y, w, h) + dy;
@@ -427,7 +512,7 @@ void buildUI() {
   button("btnVideo", "Video (MP4)", x + 3 * (bw + 4), y, bw);
   y += 24;
   button("btnSave", "Speichern: PNG 16 Bit + SVG + JSON", x, y, 3 * bw + 8);
-  button("btnRandom", "Zufall (D)", x + 3 * (bw + 4), y, bw);
+  button("btnRandom", "Zufall (Z)", x + 3 * (bw + 4), y, bw);
   y += 26;
 
   cp5.addTextlabel("info").setPosition(x - 4, y).setColorValue(color(170)).setText("");
@@ -438,6 +523,8 @@ void buildUI() {
   list("lstMapping", "Farbe nach", Arrays.asList(Palette.MAPPINGS), 10, 36, 185);
   list("lstBlend", "Mischung", Arrays.asList(Params.BLEND_MODES), 205, 36, 185);
   list("lstFavorite", "Favoriten (" + favs.files().size() + ")", favoriteLabels(), 10, 62, 185);
+  list("lstMode", "Modus", Arrays.asList(MODE_LABELS), x, modeY, w);
+  ((ScrollableList) cp5.getController("lstMode")).setHeight(80);
 
   updatingUI = false;
 }
@@ -453,10 +540,92 @@ String nameOf(String path) {
 
 int slider(String path, String label, float min, float max, int x, int y, int w, int h) {
   String name = nameOf(path);
-  sliderDefs.put(name, new String[] { path, label, str(min), str(max), "1" });
+  sliderDefs.put(name, new String[] { path, label, str(min), str(max), "1", "" });
+  if (buildMode != null) controlMode.put(name, buildMode);
   cp5.addSlider(name).setPosition(x, y).setSize(w, h).setRange(min, max)
     .setCaptionLabel(label).setDecimalPrecision(max - min < 0.1f ? 5 : 3);
   return y;
+}
+
+/** Regler für ganze Zahlen (Zähne, Anzahl): Wert wird gerundet. */
+int intSlider(String path, String label, float min, float max, int x, int y, int w, int h) {
+  slider(path, label, min, max, x, y, w, h);
+  sliderDefs.get(nameOf(path))[5] = "int";
+  ((Slider) cp5.getController(nameOf(path))).setDecimalPrecision(0);
+  return y;
+}
+
+/** Zahl kurz und ohne überflüssige Nullen, z. B. 6, -4, 1.5. */
+String fmt(double v) {
+  String t = String.format(Locale.ROOT, "%.3f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
+  return t.equals("-0") ? "0" : t;
+}
+
+String modeLabel(String mode) {
+  for (int i = 0; i < Generator.MODES.length; i++) if (Generator.MODES[i].equals(mode)) return MODE_LABELS[i];
+  return mode;
+}
+
+/** Nur die Regler des aktiven Modus zeigen. */
+void updateModeVisibility() {
+  String mode = params.mode();
+  for (Map.Entry<String, String> e : controlMode.entrySet()) {
+    Controller c = cp5.getController(e.getKey());
+    if (c != null) c.setVisible(e.getValue().equals(mode));
+  }
+}
+
+/** JSON-Pfad hinter einem Regler; Epizykel-Regler zeigen auf den gewählten Kreis. */
+String resolvePath(String path) {
+  if (path.startsWith("ui.epi.") && !path.equals("ui.epi.count") && !path.equals("ui.epi.index"))
+    return "machine.epicycles.circles." + epiSel + "." + path.substring(7);
+  return path;
+}
+
+JSONArray epiCircles() {
+  return params.machine().getJSONObject("epicycles").getJSONArray("circles");
+}
+
+/** Anzahl der Epizykel-Kreise ändern; neue Kreise kleiner und schneller als der letzte. */
+void setEpiCount(int n) {
+  JSONArray c = epiCircles();
+  n = constrain(n, 1, Modes.EPI_MAX_CIRCLES);
+  while (c.size() > n) c.remove(c.size() - 1);
+  while (c.size() < n) {
+    JSONObject last = c.getJSONObject(c.size() - 1);
+    double r = Math.max(1, Math.round(last.getDouble("radius", 100) * 0.5));
+    double f = last.getDouble("rpm", 1);
+    c.append(Params.circle(r, f >= 0 ? -(Math.abs(f) + 3) : Math.abs(f) + 3, 0));
+  }
+  epiSel = min(epiSel, n - 1);
+}
+
+/** Moduswechsel: aktuelle Maschine (mit Name und Herkunft) merken, gemerkte oder Standardwerte des neuen Modus laden. */
+void setMode(String mode) {
+  String cur = params.mode();
+  if (cur.equals(mode)) return;
+  JSONObject all = JSONObject.parse(params.json.toString()), keep = new JSONObject();
+  for (String k : new String[] { "machine", "name", "source", "unmapped" })
+    if (all.hasKey(k)) keep.put(k, all.get(k));
+  machineStash.put(cur, keep);
+  params.json.remove("source");
+  params.json.remove("unmapped");
+  JSONObject old = machineStash.get(mode);
+  if (old != null) {
+    old = JSONObject.parse(old.toString()); // Kopie: der Speicher bleibt unverändert
+    for (Object k : old.keys()) params.json.put((String) k, old.get((String) k));
+  } else {
+    JSONObject m = new JSONObject();
+    if (!mode.equals(Generator.HARMONOGRAPH)) m.setString("mode", mode);
+    params.json.setJSONObject("machine", m);
+    params.setName(mode);
+  }
+  params.normalize();
+  epiSel = 0;
+  galleryImg = null;
+  syncUI();
+  markDirty();
+  showStatus("Modus: " + modeLabel(mode));
 }
 
 int toggleRow(String[] paths, String[] labels, int x, int y) {
@@ -465,6 +634,7 @@ int toggleRow(String[] paths, String[] labels, int x, int y) {
     toggleDefs.put(name, paths[i]);
     Toggle t = cp5.addToggle(name).setPosition(x + i * 128, y).setSize(14, 14).setCaptionLabel(labels[i]);
     t.getCaptionLabel().align(ControlP5.RIGHT_OUTSIDE, ControlP5.CENTER).setPaddingX(6);
+    if (buildMode != null) controlMode.put(name, buildMode);
   }
   return y + 18;
 }
@@ -483,10 +653,17 @@ void syncUI() {
   if (cp5 == null) return;
   updatingUI = true;
   Palette pal = lib.resolvePalette(params);
+  String mode = params.mode();
+  if (mode.equals(Generator.EPICYCLES)) epiSel = constrain(epiSel, 0, epiCircles().size() - 1);
   for (Map.Entry<String, String[]> e : sliderDefs.entrySet()) {
+    String cm = controlMode.get(e.getKey());
+    if (cm != null && !cm.equals(mode)) continue;
     String path = e.getValue()[0];
     double v;
-    if (path.equals("pen.palette.cycles")) v = pal.cycles;
+    if (path.equals("ui.epi.count")) v = epiCircles().size();
+    else if (path.equals("ui.epi.index")) v = epiSel + 1;
+    else if (path.startsWith("ui.epi.")) v = params.get(resolvePath(path));
+    else if (path.equals("pen.palette.cycles")) v = pal.cycles;
     else if (path.equals("pen.palette.phase")) v = pal.phase;
     else v = params.get(path);
     v *= Double.parseDouble(e.getValue()[4]);
@@ -497,6 +674,8 @@ void syncUI() {
     s.setValue((float) v);
   }
   for (Map.Entry<String, String> e : toggleDefs.entrySet()) {
+    String cm = controlMode.get(e.getKey());
+    if (cm != null && !cm.equals(mode)) continue;
     Toggle t = (Toggle) cp5.getController(e.getKey());
     t.setValue(toggleState(e.getValue(), pal) ? 1 : 0);
   }
@@ -505,6 +684,18 @@ void syncUI() {
   ((ScrollableList) cp5.getController("lstMapping")).setCaptionLabel("Farbe nach: " + pal.mapping);
   ((ScrollableList) cp5.getController("lstBlend")).setCaptionLabel("Mischung: " + params.blendMode());
   ((ScrollableList) cp5.getController("lstPreset")).setCaptionLabel("Preset: " + params.name());
+  ((ScrollableList) cp5.getController("lstMode")).setCaptionLabel("Modus: " + modeLabel(mode));
+  if (mode.equals(Generator.EPICYCLES)) {
+    StringBuilder sb = new StringBuilder();
+    JSONArray c = epiCircles();
+    for (int i = 0; i < c.size(); i++) {
+      JSONObject k = c.getJSONObject(i);
+      sb.append(i == epiSel ? "[" : "").append(fmt(k.getDouble("rpm", 0)))
+        .append(i == epiSel ? "]" : "").append(i < c.size() - 1 ? "  " : "");
+    }
+    ((Textlabel) cp5.getController("epiList")).setText("Frequenzen: " + sb);
+  }
+  updateModeVisibility();
   updatingUI = false;
 }
 
@@ -514,6 +705,7 @@ boolean toggleState(String path, Palette pal) {
   if (path.equals("ui.favorite")) return favs.contains(params, pal);
   if (path.equals("export.background")) return !params.blackBackground();
   if (path.equals("pen.palette.mirror")) return pal.mirror;
+  if (path.equals("machine.spirograph.type")) return "epi".equals(params.machine().getJSONObject("spirograph").getString("type", "hypo"));
   String[] k = path.split("\\.");
   return params.json.getJSONObject(k[0]).getBoolean(k[1], false);
 }
@@ -526,6 +718,15 @@ void controlEvent(ControlEvent ev) {
   if (sliderDefs.containsKey(name)) {
     String path = sliderDefs.get(name)[0];
     v /= parseFloat(sliderDefs.get(name)[4]);
+    if (sliderDefs.get(name)[5].equals("int")) v = Math.round(v);
+    if (path.equals("ui.epi.count")) { setEpiCount((int) v); syncUI(); markDirty(); return; }
+    if (path.equals("ui.epi.index")) { epiSel = constrain((int) v - 1, 0, epiCircles().size() - 1); syncUI(); return; }
+    if (path.startsWith("ui.epi.")) {
+      params.set(resolvePath(path), v);
+      if (path.equals("ui.epi.rpm")) syncUI();
+      markDirty();
+      return;
+    }
     params.set(path, v);
     if (!path.startsWith("export.") && !path.startsWith("video.") && !path.equals("render.acceleration")) markDirty();
     return;
@@ -538,6 +739,7 @@ void controlEvent(ControlEvent ev) {
     else if (path.equals("ui.favorite")) setFavorite(on);
     else if (path.equals("export.background")) { params.export().setString("background", on ? "white" : "black"); markDirty(); }
     else if (path.equals("pen.palette.mirror")) { params.pen().getJSONObject("palette").setBoolean("mirror", on); markDirty(); }
+    else if (path.equals("machine.spirograph.type")) { params.machine().getJSONObject("spirograph").setString("type", on ? "epi" : "hypo"); markDirty(); }
     else {
       String[] k = path.split("\\.");
       params.json.getJSONObject(k[0]).setBoolean(k[1], on);
@@ -545,7 +747,9 @@ void controlEvent(ControlEvent ev) {
     }
     return;
   }
-  if (name.equals("lstPreset")) {
+  if (name.equals("lstMode")) {
+    setMode(Generator.MODES[(int) v]);
+  } else if (name.equals("lstPreset")) {
     loadPreset(lib.presetNames().get((int) v));
   } else if (name.equals("lstFavorite")) {
     List<File> fav = favs.files();
@@ -626,8 +830,9 @@ void syncFavorite() {
   updatingUI = was;
 }
 
-/** Neue Zufallsmaschine wie Randomizer D des Originals; Stift und Export bleiben. */
+/** Neue Zufallsmaschine im aktiven Modus (Harmonograph: Randomizer D des Originals); Stift und Export bleiben. */
 void randomize() {
-  setParams(Randomizer.variantD(params, new java.util.Random()));
-  showStatus("Zufallsmaschine (Randomizer D)");
+  String mode = params.mode();
+  setParams(Randomizer.random(params, new java.util.Random()));
+  showStatus(mode.equals(Generator.HARMONOGRAPH) ? "Zufallsmaschine (Randomizer D)" : "Zufall: " + modeLabel(mode));
 }

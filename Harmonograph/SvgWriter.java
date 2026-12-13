@@ -14,7 +14,7 @@ public class SvgWriter {
   public static final String NS = "https://github.com/H3153nb3rg/Harmonograph";
   static final int LEVELS = 256;
 
-  public static void write(File file, Params params, Machine m, Analysis a, Palette pal,
+  public static void write(File file, Params params, Generator m, Analysis a, Palette pal,
       String json, PngIO.Progress progress) throws IOException {
     double sizeMm = params.export().getDouble("sizeCm", 42) * 10.0;
     double scale = a.scale(sizeMm, params.marginRel(), params.zoom());

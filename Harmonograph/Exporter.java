@@ -45,7 +45,7 @@ public class Exporter {
       Params p = input.copy();
       Palette pal = lib.resolvePalette(p);
       Library.embedPalette(p, pal);
-      Machine m = CoreJson.machine(p.machine());
+      Generator m = CoreJson.generator(p.machine());
       status = "Analyse";
       Analysis a = Analysis.of(m, p.render().getDouble("maxMinutes", 5000));
       String stem = makeStem(dir, p.name());
