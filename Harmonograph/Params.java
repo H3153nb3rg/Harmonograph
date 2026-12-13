@@ -53,13 +53,7 @@ public class Params {
     if (!json.hasKey("name")) json.setString("name", "ohne-name");
 
     JSONObject m = obj(json, "machine");
-    def(m, "canvasRotationRpm", 0.5);
-    JSONObject b = obj(m, "base");
-    def(b, "offsetX", 0); def(b, "offsetY", -500); def(b, "handDistance", 600);
-    JSONObject l = obj(m, "leftHand");
-    def(l, "speedRpm", 3); def(l, "arm1Length", 100); def(l, "arm2Length", 600); def(l, "offsetAngleDeg", 0);
-    JSONObject r = obj(m, "rightHand");
-    def(r, "speedRpm", -2); def(r, "arm1Length", 100); def(r, "arm2Length", 650); def(r, "arm2Extension", 50);
+    normalizeMachine(m);
 
     JSONObject p = obj(json, "pen");
     if (!p.hasKey("style")) p.setString("style", "colored");
@@ -91,6 +85,49 @@ public class Params {
     def(vd, "sizePx", 1080); def(vd, "fps", 30); def(vd, "durationSec", 30); def(vd, "holdSec", 3);
     if (!vd.hasKey("showMachine")) vd.setBoolean("showMachine", false);
   }
+
+  /**
+   * Fehlende Maschinenwerte des aktiven Modus ergänzen. Ein Harmonograph trägt
+   * kein "mode"-Feld (so bleiben alte Presets und Favoriten-Fingerabdrücke
+   * unverändert); andere Modi bekommen nur ihre eigenen Abschnitte.
+   */
+  public static void normalizeMachine(JSONObject m) {
+    String mode = CoreJson.mode(m);
+    if (mode.equals(Generator.SPIROGRAPH)) {
+      JSONObject s = obj(m, "spirograph");
+      if (!s.hasKey("type")) s.setString("type", Modes.SPIRO_TYPE);
+      def(s, "ringTeeth", Modes.SPIRO_RING); def(s, "wheelTeeth", Modes.SPIRO_WHEEL);
+      def(s, "penDistance", Modes.SPIRO_PEN); def(s, "speedRpm", Modes.SPIRO_RPM);
+    } else if (mode.equals(Generator.EPICYCLES)) {
+      JSONObject e = obj(m, "epicycles");
+      JSONArray c = e.getJSONArray("circles");
+      if (c == null || c.size() == 0) {
+        c = new JSONArray();
+        for (double[] d : Modes.EPI_CIRCLES) c.append(circle(d[0], d[1], d[2]));
+        e.setJSONArray("circles", c);
+      }
+      for (int i = 0; i < c.size(); i++) {
+        JSONObject k = c.getJSONObject(i);
+        def(k, "radius", 0); def(k, "rpm", 0); def(k, "phaseDeg", 0);
+      }
+    } else {
+      def(m, "canvasRotationRpm", 0.5);
+      JSONObject b = obj(m, "base");
+      def(b, "offsetX", 0); def(b, "offsetY", -500); def(b, "handDistance", 600);
+      JSONObject l = obj(m, "leftHand");
+      def(l, "speedRpm", 3); def(l, "arm1Length", 100); def(l, "arm2Length", 600); def(l, "offsetAngleDeg", 0);
+      JSONObject r = obj(m, "rightHand");
+      def(r, "speedRpm", -2); def(r, "arm1Length", 100); def(r, "arm2Length", 650); def(r, "arm2Extension", 50);
+    }
+  }
+
+  public static JSONObject circle(double radius, double rpm, double phaseDeg) {
+    JSONObject k = new JSONObject();
+    def(k, "radius", radius); def(k, "rpm", rpm); def(k, "phaseDeg", phaseDeg);
+    return k;
+  }
+
+  public String mode() { return CoreJson.mode(machine()); }
 
   static JSONObject obj(JSONObject parent, String key) {
     JSONObject o = parent.getJSONObject(key);
@@ -126,20 +163,26 @@ public class Params {
 
   public String toJSONString() { return json.toString(); }
 
-  /** Zahlenwert in einem Pfad wie "machine.leftHand.speedRpm" lesen. */
+  /** Zahlenwert in einem Pfad wie "machine.leftHand.speedRpm" oder "machine.epicycles.circles.0.rpm" lesen. */
   public double get(String path) {
-    String[] k = path.split("\\.");
-    JSONObject o = json;
-    for (int i = 0; i < k.length - 1; i++) o = o.getJSONObject(k[i]);
-    return o.getDouble(k[k.length - 1], 0);
+    return CoreJson.reader(json).num(path, 0);
   }
 
-  /** Zahlenwert in einem Pfad setzen. */
+  /** Zahlenwert in einem Pfad setzen (Zahlen im Pfad sind Array-Indizes). */
   public void set(String path, double v) {
     String[] k = path.split("\\.");
-    JSONObject o = json;
-    for (int i = 0; i < k.length - 1; i++) o = obj(o, k[i]);
-    o.setDouble(k[k.length - 1], v);
+    Object o = json;
+    for (int i = 0; i < k.length - 1; i++) {
+      if (o instanceof JSONArray) o = ((JSONArray) o).getJSONObject(Integer.parseInt(k[i]));
+      else {
+        JSONObject j = (JSONObject) o;
+        Object next = j.hasKey(k[i]) ? j.get(k[i]) : null;
+        o = next instanceof JSONArray ? next : obj(j, k[i]);
+      }
+    }
+    String last = k[k.length - 1];
+    if (o instanceof JSONArray) ((JSONArray) o).setDouble(Integer.parseInt(last), v);
+    else ((JSONObject) o).setDouble(last, v);
   }
 
   static JSONArray arr(double... v) {

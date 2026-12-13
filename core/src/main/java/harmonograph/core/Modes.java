@@ -1,0 +1,82 @@
+package harmonograph.core;
+
+/**
+ * Baut den passenden {@link Generator} aus dem machine-Abschnitt des
+ * Parameter-JSON. Der Kern kennt kein JSON: Desktop (Processing-JSON) und
+ * Android (org.json) reichen die Werte über {@link Reader} herein, damit beide
+ * dieselben Standardwerte und dieselbe Auslegung benutzen.
+ *
+ * Schema (machine):
+ *   "mode": "harmonograph" (Standard, Feld darf fehlen) | "spirograph" | "epicycles"
+ *   harmonograph: canvasRotationRpm, base{...}, leftHand{...}, rightHand{...}
+ *   spirograph:   spirograph{ type: "hypo"|"epi", ringTeeth, wheelTeeth, penDistance, speedRpm }
+ *   epicycles:    epicycles{ circles: [ { radius, rpm, phaseDeg }, ... ] }
+ */
+public final class Modes {
+  private Modes() {}
+
+  /** Zugriff auf Werte über Pfade relativ zu machine, z. B. "spirograph.ringTeeth" oder "epicycles.circles.2.rpm". */
+  public interface Reader {
+    double num(String path, double def);
+    String str(String path, String def);
+    /** Länge des Arrays unter path, 0 wenn es fehlt. */
+    int size(String path);
+  }
+
+  // Standardwerte neuer Modi (auch für die Ergänzung fehlender Felder)
+  public static final String SPIRO_TYPE = "hypo";
+  public static final double SPIRO_RING = 105, SPIRO_WHEEL = 36, SPIRO_PEN = 30, SPIRO_RPM = 1;
+  public static final double[][] EPI_CIRCLES = { { 200, 1, 0 }, { 70, -4, 0 }, { 30, 6, 90 } }; // radius, rpm, phaseDeg
+  public static final int EPI_MAX_CIRCLES = 8;
+
+  public static String mode(Reader m) {
+    String s = m.str("mode", Generator.HARMONOGRAPH);
+    for (String k : Generator.MODES) if (k.equals(s)) return k;
+    return Generator.HARMONOGRAPH;
+  }
+
+  public static Generator generator(Reader m) {
+    String mode = mode(m);
+    if (mode.equals(Generator.SPIROGRAPH)) return spirograph(m);
+    if (mode.equals(Generator.EPICYCLES)) return epicycles(m);
+    return machine(m);
+  }
+
+  public static Machine machine(Reader m) {
+    Machine g = new Machine();
+    g.canvasRpm = m.num("canvasRotationRpm", 0);
+    g.offsetX = m.num("base.offsetX", 0);
+    g.offsetY = m.num("base.offsetY", -500);
+    g.handDistance = m.num("base.handDistance", 600);
+    g.leftRpm = m.num("leftHand.speedRpm", 1);
+    g.leftArm1 = m.num("leftHand.arm1Length", 100);
+    g.leftArm2 = m.num("leftHand.arm2Length", 600);
+    g.leftOffsetRad = Math.toRadians(m.num("leftHand.offsetAngleDeg", 0));
+    g.rightRpm = m.num("rightHand.speedRpm", 1);
+    g.rightArm1 = m.num("rightHand.arm1Length", 100);
+    g.rightArm2 = m.num("rightHand.arm2Length", 600);
+    g.rightExt = m.num("rightHand.arm2Extension", 0);
+    return g;
+  }
+
+  public static Spirograph spirograph(Reader m) {
+    return new Spirograph(
+      m.num("spirograph.ringTeeth", SPIRO_RING),
+      m.num("spirograph.wheelTeeth", SPIRO_WHEEL),
+      m.num("spirograph.penDistance", SPIRO_PEN),
+      "epi".equals(m.str("spirograph.type", SPIRO_TYPE)),
+      m.num("spirograph.speedRpm", SPIRO_RPM));
+  }
+
+  public static Epicycles epicycles(Reader m) {
+    int n = Math.min(EPI_MAX_CIRCLES, m.size("epicycles.circles"));
+    double[] r = new double[n], f = new double[n], ph = new double[n];
+    for (int k = 0; k < n; k++) {
+      String p = "epicycles.circles." + k + ".";
+      r[k] = m.num(p + "radius", 0);
+      f[k] = m.num(p + "rpm", 0);
+      ph[k] = Math.toRadians(m.num(p + "phaseDeg", 0));
+    }
+    return new Epicycles(r, f, ph);
+  }
+}

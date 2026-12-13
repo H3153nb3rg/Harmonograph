@@ -2,6 +2,13 @@
 
 Processing-4-Sketch (Java), der eine Zeichenmaschine mit zwei Armen und drehender Zeichenfläche simuliert, nach dem Prinzip von [htmlspirograph.com](https://htmlspirograph.com). Erweitert um parametrisierbare Farbpaletten, 16-Bit-PNG mit 360 dpi, SVG, MP4 des Zeichenvorgangs und eingebettete Parameter.
 
+Neben dem Harmonographen gibt es zwei weitere Modi (Auswahl *Modus* im Bereich Maschine):
+
+- **Spirograph**: Ein Zahnrad mit *r* Zähnen rollt innen (Hypotrochoide) oder außen (Epitrochoide, Schalter „Rad rollt außen“) an einem festen Ring mit *R* Zähnen; der Stift sitzt im Abstand *d* vom Radmittelpunkt. Die Figur schließt sich nach r / ggT(R, r) Umläufen.
+- **Epizykel**: bis zu 8 verkettete Kreise mit Radius, Frequenz (RPM) und Phase. *Anzahl Kreise* fügt Kreise an oder entfernt sie, *Bearbeite Kreis Nr.* wählt den Kreis für die drei Regler darunter. Sind alle Frequenzen ≡ 1 (mod s), hat das Bild s-zählige Symmetrie; eine leicht verstimmte Frequenz (z. B. 6.02 statt 6) lässt die Figur langsam kreisen und zu einer Rosette zusammenwachsen.
+
+Export, Farben, Favoriten, Laden aus PNG/SVG/JSON, Video und *Zufall* funktionieren in allen Modi. Beim Wechsel des Modus merkt sich das Programm die Maschine des alten Modus; zurückgeschaltet ist sie wieder da.
+
 ![Bedienoberfläche](docs/screenshot.png)
 
 ## Installation
@@ -22,9 +29,9 @@ Processing-4-Sketch (Java), der eine Zeichenmaschine mit zwei Armen und drehende
 | R | Neu zeichnen (lädt auch Paletten neu) |
 | L | PNG, SVG oder JSON laden (Parameter werden aus den Metadaten gelesen) |
 | U | htmlspirograph-URL aus der Zwischenablage übernehmen |
-| M | Arme der Maschine einblenden |
+| M | Mechanik einblenden (Arme, Zahnräder oder Kreise) |
 | O | Galeriebild des Presets halbtransparent überlagern (Abgleich mit dem Original) |
-| Z | Zufallsmaschine (Randomizer D des Originals); Stift, Palette und Export bleiben |
+| Z | Zufallsmaschine im aktiven Modus (Harmonograph: Randomizer D des Originals); Stift, Palette und Export bleiben |
 | F | Favorit an/aus (wie der Schalter „Favorit“ oben rechts) |
 
 Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Geometrie in voller Größe neu gerechnet (Standard 42 × 42 cm bei 360 dpi = 5953 × 5953 px). Geometrie und Strichstärke sind relativ zur Bildkante, deshalb sieht der Export aus wie die Vorschau.
@@ -46,6 +53,7 @@ Der Schalter *Favorit (F)* speichert den aktuellen Stand als `data/favorites/fav
 
 - `data/presets/*.json`: alle 100 Galerie-Einträge, die im Quelltext von htmlspirograph.com stehen (hs7670 bis hs7769, Schema 1.0). Die Zuordnung der 20 Hash-Felder ist am Original-Skript geprüft (`source.mappingVerified: true`): live, Beschleunigung, Stift, Cut, Helligkeit, Canvas-Drehung, Basis X/Y, Handabstand, links Drehzahl/Arm 1/Arm 2, rechts Drehzahl/Arm 1/Arm 2/Verlängerung, linker Startwinkel, reserviert, Hash-Version, Prüfsumme.
 - Drehzahlen: Das Original dreht pro Rechenschritt um `speedRpm` Grad (die Seite zeigt den Wert ×10 als „RPM“). Für die Form zählt nur das Verhältnis, deshalb werden die Werte unverändert übernommen. Die Mechanik (`core/…/Machine.java`) liefert für alle 100 Presets dieselben Punkte wie das Original.
+- Weitere Presets für die neuen Modi: `spiro-*.json` und `epi-*.json`. Im Parameter-JSON steht dafür `machine.mode` (`spirograph` oder `epicycles`) mit dem Abschnitt `machine.spirograph` (`type` hypo/epi, `ringTeeth`, `wheelTeeth`, `penDistance`, `speedRpm`) bzw. `machine.epicycles.circles` (je `radius`, `rpm`, `phaseDeg`). Fehlt `mode`, ist es ein Harmonograph; bestehende Presets und Favoriten bleiben dadurch unverändert gültig.
 - `data/palettes/*.json`: Farbstopps (`pos`, `color`, `alpha`), Interpolation `rgb|hsb|oklab`, Mapping `pathLength|time|angle|radius|speed|curvature`, `cycles`, `mirror`, `phase`. Eigene Paletten einfach als weitere Datei ablegen und *Neu zeichnen* drücken.
 
 ## Aufbau
@@ -71,14 +79,18 @@ Die rechnenden Klassen liegen in `core/src/main/java/harmonograph/core/`, damit 
 
 | Datei | Aufgabe |
 |---|---|
-| `Machine.java` | Mechanik: Kurbeln, Gelenk (Kreisschnitt), Stift, drehende Zeichenfläche, Periode |
+| `Generator.java` | gemeinsame Schnittstelle aller Modi (Stiftposition, Periode, Drehzahlen) |
+| `Machine.java` | Harmonograph: Kurbeln, Gelenk (Kreisschnitt), Stift, drehende Zeichenfläche, Periode |
+| `Epicycles.java` | Epizykel: verkettete Kreise |
+| `Spirograph.java` | Spirograph als Sonderfall zweier Kreise (Hypo-/Epitrochoide) |
+| `Modes.java` | baut den Generator des Modus aus dem Parameter-JSON (Desktop und App gleich) |
 | `PathTracer.java` | Kurve mit adaptiver Schrittweite (höchstens 0,5 px pro Segment) |
 | `Analysis.java` | auflösungsunabhängige Voranalyse (Maßstab, Länge, Geschwindigkeit) |
 | `Palette.java` | Paletten, Farbräume, Farbtabelle |
 | `HashImport.java` | Hash von htmlspirograph.com lesen, Feldzuordnung |
 | `ColorMapping.java` | Farbsteuergröße (Weglänge, Zeit, Winkel, Radius, Tempo, Krümmung) |
 
-Processing lädt `Harmonograph/code/harmonograph-core.jar` automatisch; das JAR ist eingecheckt, für den normalen Gebrauch ist also nichts zu tun. Nach Änderungen in `core/` neu bauen mit `sh core/build.sh` (JDK 8 oder neuer). Das Skript führt vorher den Abgleichtest aus: Periode, Länge, Radius und 64 Stiftpositionen aller 100 Presets gegen `core/src/test/resources/golden.txt`.
+Processing lädt `Harmonograph/code/harmonograph-core.jar` automatisch; das JAR ist eingecheckt, für den normalen Gebrauch ist also nichts zu tun. Nach Änderungen in `core/` neu bauen mit `sh core/build.sh` (JDK 8 oder neuer). Das Skript führt vorher die Tests aus: Periode, Länge, Radius und 64 Stiftpositionen aller 100 Presets gegen `core/src/test/resources/golden.txt` sowie Spirograph und Epizykel gegen die geschlossenen Formeln (`ModesTest`).
 
 ## Android-App
 

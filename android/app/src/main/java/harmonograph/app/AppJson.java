@@ -1,6 +1,7 @@
 package harmonograph.app;
 
-import harmonograph.core.Machine;
+import harmonograph.core.Generator;
+import harmonograph.core.Modes;
 import harmonograph.core.Palette;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -54,14 +55,7 @@ final class AppJson {
     def(json, "schemaVersion", "1.0");
     def(json, "type", "harmonograph-preset");
     def(json, "name", "ohne-name");
-    JSONObject m = obj(json, "machine");
-    def(m, "canvasRotationRpm", 0.5);
-    JSONObject b = obj(m, "base");
-    def(b, "offsetX", 0); def(b, "offsetY", -500); def(b, "handDistance", 600);
-    JSONObject l = obj(m, "leftHand");
-    def(l, "speedRpm", 3); def(l, "arm1Length", 100); def(l, "arm2Length", 600); def(l, "offsetAngleDeg", 0);
-    JSONObject r = obj(m, "rightHand");
-    def(r, "speedRpm", -2); def(r, "arm1Length", 100); def(r, "arm2Length", 650); def(r, "arm2Extension", 50);
+    normalizeMachine(obj(json, "machine"));
     JSONObject p = obj(json, "pen");
     p.remove("brightnessIndex");
     def(p, "style", "colored");
@@ -81,27 +75,79 @@ final class AppJson {
     return json;
   }
 
-  static Machine machine(JSONObject machine) {
-    Machine m = new Machine();
-    m.canvasRpm = machine.optDouble("canvasRotationRpm", 0);
-    JSONObject b = machine.optJSONObject("base");
-    if (b == null) b = new JSONObject();
-    m.offsetX = b.optDouble("offsetX", 0);
-    m.offsetY = b.optDouble("offsetY", -500);
-    m.handDistance = b.optDouble("handDistance", 600);
-    JSONObject l = machine.optJSONObject("leftHand");
-    if (l == null) l = new JSONObject();
-    m.leftRpm = l.optDouble("speedRpm", 1);
-    m.leftArm1 = l.optDouble("arm1Length", 100);
-    m.leftArm2 = l.optDouble("arm2Length", 600);
-    m.leftOffsetRad = Math.toRadians(l.optDouble("offsetAngleDeg", 0));
-    JSONObject r = machine.optJSONObject("rightHand");
-    if (r == null) r = new JSONObject();
-    m.rightRpm = r.optDouble("speedRpm", 1);
-    m.rightArm1 = r.optDouble("arm1Length", 100);
-    m.rightArm2 = r.optDouble("arm2Length", 600);
-    m.rightExt = r.optDouble("arm2Extension", 0);
-    return m;
+  /** Fehlende Maschinenwerte des aktiven Modus ergänzen, wie Params.normalizeMachine() am Desktop. */
+  static void normalizeMachine(JSONObject m) {
+    String mode = Modes.mode(reader(m));
+    if (mode.equals(Generator.SPIROGRAPH)) {
+      JSONObject s = obj(m, "spirograph");
+      def(s, "type", Modes.SPIRO_TYPE);
+      def(s, "ringTeeth", Modes.SPIRO_RING); def(s, "wheelTeeth", Modes.SPIRO_WHEEL);
+      def(s, "penDistance", Modes.SPIRO_PEN); def(s, "speedRpm", Modes.SPIRO_RPM);
+    } else if (mode.equals(Generator.EPICYCLES)) {
+      JSONObject e = obj(m, "epicycles");
+      JSONArray c = e.optJSONArray("circles");
+      if (c == null || c.length() == 0) {
+        c = new JSONArray();
+        for (double[] d : Modes.EPI_CIRCLES) {
+          JSONObject k = new JSONObject();
+          put(k, "radius", d[0]); put(k, "rpm", d[1]); put(k, "phaseDeg", d[2]);
+          c.put(k);
+        }
+        put(e, "circles", c);
+      }
+      for (int i = 0; i < c.length(); i++) {
+        JSONObject k = c.optJSONObject(i);
+        if (k == null) continue;
+        def(k, "radius", 0); def(k, "rpm", 0); def(k, "phaseDeg", 0);
+      }
+    } else {
+      def(m, "canvasRotationRpm", 0.5);
+      JSONObject b = obj(m, "base");
+      def(b, "offsetX", 0); def(b, "offsetY", -500); def(b, "handDistance", 600);
+      JSONObject l = obj(m, "leftHand");
+      def(l, "speedRpm", 3); def(l, "arm1Length", 100); def(l, "arm2Length", 600); def(l, "offsetAngleDeg", 0);
+      JSONObject r = obj(m, "rightHand");
+      def(r, "speedRpm", -2); def(r, "arm1Length", 100); def(r, "arm2Length", 650); def(r, "arm2Extension", 50);
+    }
+  }
+
+  /** Kurvenerzeuger für den Modus in machine.mode (gemeinsamer Kern: Modes). */
+  static Generator generator(JSONObject machine) {
+    return Modes.generator(reader(machine == null ? new JSONObject() : machine));
+  }
+
+  /** Pfadzugriff ("a.b.2.c") auf ein org.json-Objekt für den Rechenkern. */
+  static Modes.Reader reader(final JSONObject root) {
+    return new Modes.Reader() {
+      @Override public double num(String path, double def) {
+        Object v = resolve(root, path);
+        if (v instanceof Number) return ((Number) v).doubleValue();
+        if (v instanceof String) {
+          try { return Double.parseDouble((String) v); } catch (NumberFormatException e) { return def; }
+        }
+        return def;
+      }
+      @Override public String str(String path, String def) {
+        Object v = resolve(root, path);
+        return v instanceof String ? (String) v : def;
+      }
+      @Override public int size(String path) {
+        Object v = resolve(root, path);
+        return v instanceof JSONArray ? ((JSONArray) v).length() : 0;
+      }
+    };
+  }
+
+  static Object resolve(Object o, String path) {
+    for (String k : path.split("\\.")) {
+      if (o instanceof JSONObject) o = ((JSONObject) o).opt(k);
+      else if (o instanceof JSONArray) {
+        int i;
+        try { i = Integer.parseInt(k); } catch (NumberFormatException e) { return null; }
+        o = ((JSONArray) o).opt(i);
+      } else return null;
+    }
+    return o;
   }
 
   static Palette palette(JSONObject o) {

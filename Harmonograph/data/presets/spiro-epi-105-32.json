@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0",
+  "type": "harmonograph-preset",
+  "name": "spiro-epi-105-32",
+  "source": {
+    "generator": "handmade"
+  },
+  "machine": {
+    "mode": "spirograph",
+    "spirograph": {
+      "type": "epi",
+      "ringTeeth": 105,
+      "wheelTeeth": 32,
+      "penDistance": 28,
+      "speedRpm": 1
+    }
+  },
+  "pen": {
+    "style": "colored",
+    "palette": {
+      "ref": "default-analogue"
+    },
+    "strokeWidthRel": 0.0008,
+    "alpha": 0.6
+  },
+  "render": {
+    "live": false,
+    "acceleration": 500,
+    "cutOutsidePixels": false
+  },
+  "export": {
+    "sizeCm": 42,
+    "dpi": 360,
+    "bitDepth": 16,
+    "colorSpace": "sRGB",
+    "background": "black",
+    "marginRel": 0.05
+  },
+  "video": {
+    "sizePx": 1080,
+    "fps": 30,
+    "durationSec": 30,
+    "holdSec": 3,
+    "showMachine": true
+  }
+}

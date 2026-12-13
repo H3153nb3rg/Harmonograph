@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0",
+  "type": "harmonograph-preset",
+  "name": "epi-2fach",
+  "source": {
+    "generator": "handmade"
+  },
+  "machine": {
+    "mode": "epicycles",
+    "epicycles": {
+      "circles": [
+        {
+          "radius": 200,
+          "rpm": 1,
+          "phaseDeg": 0
+        },
+        {
+          "radius": 100,
+          "rpm": -3,
+          "phaseDeg": 0
+        },
+        {
+          "radius": 40,
+          "rpm": 5.02,
+          "phaseDeg": 90
+        }
+      ]
+    }
+  },
+  "pen": {
+    "style": "colored",
+    "palette": {
+      "ref": "ink"
+    },
+    "strokeWidthRel": 0.0008,
+    "alpha": 0.6
+  },
+  "render": {
+    "live": false,
+    "acceleration": 500,
+    "cutOutsidePixels": false
+  },
+  "export": {
+    "sizeCm": 42,
+    "dpi": 360,
+    "bitDepth": 16,
+    "colorSpace": "sRGB",
+    "background": "white",
+    "marginRel": 0.05
+  },
+  "video": {
+    "sizePx": 1080,
+    "fps": 30,
+    "durationSec": 30,
+    "holdSec": 3,
+    "showMachine": true
+  }
+}

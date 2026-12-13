@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0",
+  "type": "harmonograph-preset",
+  "name": "spiro-hypo-105-36",
+  "source": {
+    "generator": "handmade"
+  },
+  "machine": {
+    "mode": "spirograph",
+    "spirograph": {
+      "type": "hypo",
+      "ringTeeth": 105,
+      "wheelTeeth": 36,
+      "penDistance": 30,
+      "speedRpm": 1
+    }
+  },
+  "pen": {
+    "style": "colored",
+    "palette": {
+      "ref": "default-rainbow"
+    },
+    "strokeWidthRel": 0.0008,
+    "alpha": 0.6
+  },
+  "render": {
+    "live": false,
+    "acceleration": 500,
+    "cutOutsidePixels": false
+  },
+  "export": {
+    "sizeCm": 42,
+    "dpi": 360,
+    "bitDepth": 16,
+    "colorSpace": "sRGB",
+    "background": "black",
+    "marginRel": 0.05
+  },
+  "video": {
+    "sizePx": 1080,
+    "fps": 30,
+    "durationSec": 30,
+    "holdSec": 3,
+    "showMachine": true
+  }
+}

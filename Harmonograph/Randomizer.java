@@ -1,12 +1,98 @@
-import java.util.Random;
+import java.util.*;
+import harmonograph.core.*;
+import processing.data.JSONArray;
 import processing.data.JSONObject;
 
 /**
- * Zufallsgenerator für die Maschine, portiert aus htmlspirograph.com
- * (randomizer(3), Knopf "D"). Werte und Wahrscheinlichkeiten wie im Original;
- * Stift, Palette, Export und Video bleiben unverändert.
+ * Zufallsgeneratoren für die Maschine; Stift, Palette, Export und Video
+ * bleiben unverändert.
+ *
+ * Harmonograph: portiert aus htmlspirograph.com (randomizer(3), Knopf "D"),
+ * Werte und Wahrscheinlichkeiten wie im Original.
+ * Spirograph und Epizykel: eigene Regeln, siehe spirograph() und epicycles().
  */
 public class Randomizer {
+  /** Zufallsmaschine für den aktiven Modus. */
+  public static Params random(Params base, Random rnd) {
+    String mode = base.mode();
+    if (mode.equals(Generator.SPIROGRAPH)) return spirograph(base, rnd);
+    if (mode.equals(Generator.EPICYCLES)) return epicycles(base, rnd);
+    return variantD(base, rnd);
+  }
+
+  /** Ringgrößen handelsüblicher Spirograph-Sets (Zähne). */
+  static final int[] RINGS = { 96, 105, 120, 144, 150 };
+
+  /**
+   * Spirograph: Ring aus einem üblichen Set, Rad mit 15 bis 90 Zähnen, das sich
+   * erst nach mindestens 3 Umläufen schließt (sonst wird das Bild zu schlicht),
+   * Stift zwischen 30 % und 130 % des Radradius; außen rollend mit 35 %.
+   */
+  public static Params spirograph(Params base, Random rnd) {
+    Params p = base.copy();
+    int R = RINGS[rnd.nextInt(RINGS.length)];
+    boolean epi = rnd.nextDouble() < 0.35;
+    int maxR = epi ? 90 : Math.min(90, R - 8);
+    int r;
+    do r = 15 + rnd.nextInt(maxR - 15 + 1); while (r / gcd(R, r) < 3 || r == R);
+    double d = Math.round(r * (0.3 + rnd.nextDouble()));
+    JSONObject s = Params.obj(p.machine(), "spirograph");
+    s.setString("type", epi ? "epi" : "hypo");
+    s.setInt("ringTeeth", R);
+    s.setInt("wheelTeeth", r);
+    s.setDouble("penDistance", d);
+    if (!s.hasKey("speedRpm")) s.setInt("speedRpm", 1);
+    return finish(p, "spirograph");
+  }
+
+  /**
+   * Epizykel: 2 bis 5 Kreise. Erster Kreis dreht mit 1 RPM, alle anderen mit
+   * 1 + s·j (j = -4..4, ohne 0, paarweise verschieden), daher s-zählige
+   * Symmetrie (s = 2..9). Radien schrumpfen je Kreis auf 25 % bis 70 %.
+   * Gleitkomma-Rundung (z. B. 6.02) ist unkritisch, die Periode wird rational genähert.
+   */
+  public static Params epicycles(Params base, Random rnd) {
+    Params p = base.copy();
+    int n = 2 + rnd.nextInt(4);
+    int sym = 2 + rnd.nextInt(8);
+    Set<Integer> used = new HashSet<Integer>();
+    used.add(1);
+    JSONArray c = new JSONArray();
+    double radius = 200;
+    c.append(Params.circle(radius, 1, 0));
+    for (int k = 1; k < n; k++) {
+      int f;
+      do {
+        int j = rnd.nextInt(9) - 4;
+        f = 1 + sym * j;
+      } while (f == 1 || used.contains(f));
+      used.add(f);
+      radius = Math.max(1, Math.round(radius * (0.25 + rnd.nextDouble() * 0.45)));
+      c.append(Params.circle(radius, f, Math.floor(rnd.nextDouble() * 360)));
+    }
+    // Mit 50 % einen Kreis leicht verstimmen: die Figur dreht sich dann langsam
+    // und füllt sich zu einer dichten Rosette (Periode 50 bis 100 Minuten).
+    if (rnd.nextDouble() < 0.5) {
+      JSONObject k = c.getJSONObject(1 + rnd.nextInt(n - 1));
+      double f = k.getDouble("rpm");
+      k.setDouble("rpm", f + (rnd.nextDouble() < 0.5 ? -1 : 1) * (rnd.nextDouble() < 0.5 ? 0.01 : 0.02));
+    }
+    Params.obj(p.machine(), "epicycles").setJSONArray("circles", c);
+    return finish(p, "epizykel");
+  }
+
+  static Params finish(Params p, String generator) {
+    p.json.remove("source");
+    p.json.remove("unmapped");
+    JSONObject src = new JSONObject();
+    src.setString("generator", "randomizer-" + generator);
+    p.json.setJSONObject("source", src);
+    p.setName("zufall");
+    return p;
+  }
+
+  static int gcd(int a, int b) { while (b != 0) { int t = a % b; a = b; b = t; } return Math.abs(a); }
+
   static final double TOLERANCE = 20;      // lokale Toleranz in randomizer()
   static final double ARM_TOLERANCE = 2;   // globale Toleranz in fixrightarm2()
 

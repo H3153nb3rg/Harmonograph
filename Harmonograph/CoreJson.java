@@ -1,5 +1,4 @@
-import harmonograph.core.Machine;
-import harmonograph.core.Palette;
+import harmonograph.core.*;
 import processing.data.JSONArray;
 import processing.data.JSONObject;
 
@@ -10,24 +9,54 @@ import processing.data.JSONObject;
 public final class CoreJson {
   private CoreJson() {}
 
+  /** Kurvenerzeuger für den Modus in machine.mode (Harmonograph, Spirograph, Epizykel). */
+  public static Generator generator(JSONObject machine) {
+    return Modes.generator(reader(machine));
+  }
+
   public static Machine machine(JSONObject machine) {
-    Machine m = new Machine();
-    m.canvasRpm = machine.getDouble("canvasRotationRpm", 0);
-    JSONObject b = machine.getJSONObject("base");
-    m.offsetX = b.getDouble("offsetX", 0);
-    m.offsetY = b.getDouble("offsetY", -500);
-    m.handDistance = b.getDouble("handDistance", 600);
-    JSONObject l = machine.getJSONObject("leftHand");
-    m.leftRpm = l.getDouble("speedRpm", 1);
-    m.leftArm1 = l.getDouble("arm1Length", 100);
-    m.leftArm2 = l.getDouble("arm2Length", 600);
-    m.leftOffsetRad = Math.toRadians(l.getDouble("offsetAngleDeg", 0));
-    JSONObject r = machine.getJSONObject("rightHand");
-    m.rightRpm = r.getDouble("speedRpm", 1);
-    m.rightArm1 = r.getDouble("arm1Length", 100);
-    m.rightArm2 = r.getDouble("arm2Length", 600);
-    m.rightExt = r.getDouble("arm2Extension", 0);
-    return m;
+    return Modes.machine(reader(machine));
+  }
+
+  public static String mode(JSONObject machine) {
+    return Modes.mode(reader(machine));
+  }
+
+  /** Pfadzugriff ("a.b.2.c") auf ein Processing-JSON für den Rechenkern. */
+  public static Modes.Reader reader(final JSONObject root) {
+    return new Modes.Reader() {
+      public double num(String path, double def) {
+        Object v = resolve(root, path);
+        if (v instanceof Number) return ((Number) v).doubleValue();
+        if (v instanceof String) try { return Double.parseDouble((String) v); } catch (NumberFormatException e) { }
+        return def;
+      }
+      public String str(String path, String def) {
+        Object v = resolve(root, path);
+        return v instanceof String ? (String) v : def;
+      }
+      public int size(String path) {
+        Object v = resolve(root, path);
+        return v instanceof JSONArray ? ((JSONArray) v).size() : 0;
+      }
+    };
+  }
+
+  static Object resolve(Object o, String path) {
+    for (String k : path.split("\\.")) {
+      if (o instanceof JSONObject) {
+        JSONObject j = (JSONObject) o;
+        if (!j.hasKey(k)) return null;
+        o = j.get(k);
+      } else if (o instanceof JSONArray) {
+        JSONArray a = (JSONArray) o;
+        int i;
+        try { i = Integer.parseInt(k); } catch (NumberFormatException e) { return null; }
+        if (i < 0 || i >= a.size()) return null;
+        o = a.get(i);
+      } else return null;
+    }
+    return o;
   }
 
   public static Palette palette(JSONObject o) {
