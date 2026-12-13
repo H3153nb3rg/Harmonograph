@@ -47,14 +47,14 @@ public class Randomizer {
   }
 
   /**
-   * Epizykel: 2 bis 5 Kreise. Erster Kreis dreht mit 1 RPM, alle anderen mit
+   * Epizykel: 2 bis 6 Kreise. Erster Kreis dreht mit 1 RPM, alle anderen mit
    * 1 + s·j (j = -4..4, ohne 0, paarweise verschieden), daher s-zählige
    * Symmetrie (s = 2..9). Radien schrumpfen je Kreis auf 25 % bis 70 %.
    * Gleitkomma-Rundung (z. B. 6.02) ist unkritisch, die Periode wird rational genähert.
    */
   public static Params epicycles(Params base, Random rnd) {
     Params p = base.copy();
-    int n = 2 + rnd.nextInt(4);
+    int n = 2 + rnd.nextInt(5);
     int sym = 2 + rnd.nextInt(8);
     Set<Integer> used = new HashSet<Integer>();
     used.add(1);

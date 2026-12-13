@@ -61,6 +61,8 @@ int epiSel = 0;           // Epizykel: gerade bearbeiteter Kreis (0-basiert)
 // Maschinenwerte der zuletzt benutzten anderen Modi, damit ein Wechsel hin und zurück nichts verliert
 final HashMap<String, JSONObject> machineStash = new HashMap<String, JSONObject>();
 final String[] MODE_LABELS = { "Harmonograph", "Spirograph", "Epizykel" };
+// Anzeige zu Palette.VARIANTS
+final String[] VARIANT_LABELS = { "Original", "Heller", "Dunkler", "Pastell", "Analog (+30°)", "Komplementär", "Triadisch (+120°)" };
 
 void settings() {
   size(1320, 900);
@@ -490,8 +492,9 @@ void buildUI() {
 
   y = y0;
   buildMode = Generator.EPICYCLES;
-  y = intSlider("ui.epi.count", "Anzahl Kreise", 1, Modes.EPI_MAX_CIRCLES, x, y, w, h) + dy;
-  y = intSlider("ui.epi.index", "Bearbeite Kreis Nr.", 1, Modes.EPI_MAX_CIRCLES, x, y, w, h) + dy;
+  // Bereiche passen sich der Anzahl an (syncUI): immer Platz für 4 weitere Kreise
+  y = intSlider("ui.epi.count", "Anzahl Kreise", 1, 8, x, y, w, h) + dy;
+  y = intSlider("ui.epi.index", "Bearbeite Kreis Nr.", 1, 8, x, y, w, h) + dy;
   y = slider("ui.epi.radius", "Radius", 0, 400, x, y, w, h) + dy;
   y = slider("ui.epi.rpm", "Frequenz (RPM)", -20, 20, x, y, w, h) + dy;
   y = slider("ui.epi.phaseDeg", "Phase °", 0, 360, x, y, w, h) + dy;
@@ -508,6 +511,8 @@ void buildUI() {
   y = yMax;
 
   y = section("Stift und Farbe", x, y + 4);
+  int variantY = y;
+  y += 24;
   y = slider("pen.alpha", "Deckkraft", 0, 1, x, y, w, h) + dy;
   y = slider("pen.strokeWidthRel", "Strichstärke (‰ der Kante)", 0.05f, 5, x, y, w, h) + dy;
   sliderDefs.get(nameOf("pen.strokeWidthRel"))[4] = "1000";
@@ -549,6 +554,7 @@ void buildUI() {
   list("lstBlend", "Mischung", Arrays.asList(Params.BLEND_MODES), 205, 36, 185);
   list("lstFavorite", "Favoriten (" + favs.files().size() + ")", favoriteLabels(), 10, 62, 185);
   list("lstMode", "Modus", Arrays.asList(MODE_LABELS), x, modeY, w);
+  list("lstVariant", "Farbvariante", Arrays.asList(VARIANT_LABELS), x, variantY, w);
   ((ScrollableList) cp5.getController("lstMode")).setHeight(80);
 
   updatingUI = false;
@@ -578,6 +584,13 @@ int intSlider(String path, String label, float min, float max, int x, int y, int
   sliderDefs.get(nameOf(path))[5] = "int";
   ((Slider) cp5.getController(nameOf(path))).setDecimalPrecision(0);
   return y;
+}
+
+/** Index der Farbvariante in pen.palette.variant (0 = Original). */
+int variantIndex() {
+  String v = params.pen().getJSONObject("palette").getString("variant", "original");
+  int i = Arrays.asList(Palette.VARIANTS).indexOf(v);
+  return max(0, i);
 }
 
 /** Zahl kurz und ohne überflüssige Nullen, z. B. 6, -4, 1.5. */
@@ -620,7 +633,7 @@ JSONArray epiCircles() {
 /** Anzahl der Epizykel-Kreise ändern; neue Kreise kleiner und schneller als der letzte. */
 void setEpiCount(int n) {
   JSONArray c = epiCircles();
-  n = constrain(n, 1, Modes.EPI_MAX_CIRCLES);
+  n = constrain(n, 1, Modes.EPI_MAX_CIRCLES);  // Schutzgrenze 256, praktisch frei
   while (c.size() > n) c.remove(c.size() - 1);
   while (c.size() < n) {
     JSONObject last = c.getJSONObject(c.size() - 1);
@@ -714,14 +727,26 @@ void syncUI() {
   ((ScrollableList) cp5.getController("lstBlend")).setCaptionLabel("Mischung: " + params.blendMode());
   ((ScrollableList) cp5.getController("lstPreset")).setCaptionLabel("Preset: " + params.name());
   ((ScrollableList) cp5.getController("lstMode")).setCaptionLabel("Modus: " + modeLabel(mode));
+  ((ScrollableList) cp5.getController("lstVariant")).setCaptionLabel("Farbvariante: " + VARIANT_LABELS[variantIndex()]);
+  if (mode.equals(Generator.EPICYCLES)) {
+    int n = epiCircles().size();
+    ((Slider) cp5.getController(nameOf("ui.epi.count"))).setRange(1, max(8, n + 4));
+    ((Slider) cp5.getController(nameOf("ui.epi.count"))).setValue(n);
+    ((Slider) cp5.getController(nameOf("ui.epi.index"))).setRange(1, max(2, n));
+    ((Slider) cp5.getController(nameOf("ui.epi.index"))).setValue(epiSel + 1);
+  }
   if (mode.equals(Generator.EPICYCLES)) {
     StringBuilder sb = new StringBuilder();
     JSONArray c = epiCircles();
-    for (int i = 0; i < c.size(); i++) {
+    // bei vielen Kreisen nur ein Fenster um den gewählten zeigen
+    int from = max(0, min(epiSel - 5, c.size() - 12)), to = min(c.size(), from + 12);
+    if (from > 0) sb.append("…  ");
+    for (int i = from; i < to; i++) {
       JSONObject k = c.getJSONObject(i);
       sb.append(i == epiSel ? "[" : "").append(fmt(k.getDouble("rpm", 0)))
-        .append(i == epiSel ? "]" : "").append(i < c.size() - 1 ? "  " : "");
+        .append(i == epiSel ? "]" : "").append(i < to - 1 ? "  " : "");
     }
+    if (to < c.size()) sb.append("  …");
     ((Textlabel) cp5.getController("epiList")).setText("Frequenzen: " + sb);
   }
   updateModeVisibility();
@@ -786,7 +811,15 @@ void controlEvent(ControlEvent ev) {
   } else if (name.equals("lstPalette")) {
     JSONObject pal = new JSONObject();
     pal.setString("ref", lib.paletteNames().get((int) v));
+    // gewählte Farbvariante bleibt beim Palettenwechsel erhalten
+    String variant = params.pen().getJSONObject("palette").getString("variant", null);
+    if (variant != null) pal.setString("variant", variant);
     params.pen().setJSONObject("palette", pal);
+    syncUI();
+    markDirty();
+  } else if (name.equals("lstVariant")) {
+    JSONObject pal = params.pen().getJSONObject("palette");
+    if ((int) v == 0) pal.remove("variant"); else pal.setString("variant", Palette.VARIANTS[(int) v]);
     syncUI();
     markDirty();
   } else if (name.equals("lstMapping")) {

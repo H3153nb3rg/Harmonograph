@@ -103,7 +103,7 @@ final class Show {
 
   private void load(String name, JSONObject params) {
     final int gen = generation.incrementAndGet();
-    final Palette pal = lib.resolvePalette(params);
+    final Palette pal = lib.displayPalette(params, Prefs.brightenDark(prefs));
     final float maxZoom = Prefs.maxZoom(prefs);
     worker.execute(() -> {
       Curve c = Curve.build(name, params, pal, maxZoom, () -> generation.get() != gen);
@@ -247,7 +247,7 @@ final class Show {
     int i = names.indexOf(palette.name);
     String name = names.get((i + 1) % names.size());
     JSONObject p = lib.withPalette(currentParams, name);
-    Palette pal = lib.resolvePalette(p);
+    Palette pal = lib.displayPalette(p, Prefs.brightenDark(prefs));
     currentParams = p;
     if (pal.mapping.equals(curve.palette.mapping)) {
       palette = pal;
@@ -257,6 +257,22 @@ final class Show {
     }
     listener.onMessage("Palette: " + name);
   }
+
+  /** Wischen nach unten: nächste harmonische Farbvariante derselben Palette (nur Textur-Tausch). */
+  void nextVariant() {
+    touch();
+    if (curve == null || currentParams == null) return;
+    List<String> v = java.util.Arrays.asList(Palette.VARIANTS);
+    String next = v.get((v.indexOf(Library.variant(currentParams)) + 1) % v.size());
+    JSONObject p = lib.withVariant(currentParams, next);
+    currentParams = p;
+    palette = lib.displayPalette(p, Prefs.brightenDark(prefs));
+    paletteDirty = true;
+    listener.onMessage("Farbvariante: " + VARIANT_LABELS[v.indexOf(next)]);
+  }
+
+  /** Anzeige zu Palette.VARIANTS. */
+  static final String[] VARIANT_LABELS = { "Original", "heller", "dunkler", "Pastell", "analog (+30°)", "komplementär", "triadisch (+120°)" };
 
   /** Wischen nach oben: Favorit setzen oder aufheben. */
   void toggleFavorite() {

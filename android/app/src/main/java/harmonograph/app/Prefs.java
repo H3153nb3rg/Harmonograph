@@ -13,6 +13,7 @@ final class Prefs {
   static final String MOTION = "motion";
   static final String GESTURE_PAUSE = "gesture_pause";
   static final String DREAM_INTERACTIVE = "dream_interactive";
+  static final String BRIGHTEN_DARK = "brighten_dark";
 
   static float drawSeconds(SharedPreferences p) { return num(p, DRAW_SECONDS, 180); }
   static float tourSeconds(SharedPreferences p) { return num(p, TOUR_SECONDS, 60); }
@@ -23,6 +24,8 @@ final class Prefs {
   static float gesturePause(SharedPreferences p) { return num(p, GESTURE_PAUSE, 15); }
   static float maxZoom(SharedPreferences p) { return 1.6f + 1.2f * motion(p); }
   static boolean dreamInteractive(SharedPreferences p) { return p.getBoolean(DREAM_INTERACTIVE, false); }
+  /** Dunkle Paletten (z. B. Ink) auf schwarzem Grund automatisch aufhellen. */
+  static boolean brightenDark(SharedPreferences p) { return p.getBoolean(BRIGHTEN_DARK, true); }
 
   /** ListPreference speichert Strings; Zahlen tolerant lesen. */
   private static float num(SharedPreferences p, String key, float def) {

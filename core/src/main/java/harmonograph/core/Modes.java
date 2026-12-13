@@ -29,7 +29,8 @@ public final class Modes {
   public static final String SPIRO_TYPE = "hypo";
   public static final double SPIRO_RING = 105, SPIRO_WHEEL = 36, SPIRO_PEN = 30, SPIRO_RPM = 1;
   public static final double[][] EPI_CIRCLES = { { 200, 1, 0 }, { 70, -4, 0 }, { 30, 6, 90 } }; // radius, rpm, phaseDeg
-  public static final int EPI_MAX_CIRCLES = 8;
+  /** Nur Schutz vor unsinnigen Dateien; in der Oberfläche ist die Anzahl frei. */
+  public static final int EPI_MAX_CIRCLES = 256;
 
   public static String mode(Reader m) {
     String s = m.str("mode", Generator.HARMONOGRAPH);

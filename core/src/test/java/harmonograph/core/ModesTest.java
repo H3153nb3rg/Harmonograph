@@ -59,6 +59,27 @@ public class ModesTest {
     rot.canvasRpm = 0.2;
     expect("Periode mit Drehtisch", rot.period(5000), 60, 1e-9);
 
+    // Palettenvarianten: "hell" hebt dunkle Paletten an, Komplementär zweimal ergibt wieder das Original
+    Palette ink = new Palette();
+    ink.setStops(new float[] { 0, 1 }, new int[] { 0x1b1b1b, 0x5a5a5a }, new float[] { 1, 0.6f });
+    double l0 = ink.meanLightness();
+    ink.applyVariant("hell");
+    if (!(ink.meanLightness() > l0 + 0.15)) { fail++; System.out.println("FEHLER: hell hebt nicht an"); }
+    expect("Deckkraft bleibt", ink.a[1], 0.6f, 1e-6);
+    Palette c = new Palette();
+    c.setStops(new float[] { 0, 0.5f, 1 }, new int[] { 0xcc7755, 0x66aa88, 0x7788cc } /* im sRGB-Raum bleibend */, new float[] { 1, 1, 1 });
+    String before = c.stopHex(0) + c.stopHex(1) + c.stopHex(2);
+    c.applyVariant("original");
+    expect("original unverändert", (c.stopHex(0) + c.stopHex(1) + c.stopHex(2)).equals(before) ? 0 : 1, 0, 0);
+    c.applyVariant("komplementaer");
+    if ((c.stopHex(0)).equals(before.substring(0, 7))) { fail++; System.out.println("FEHLER: komplementär ändert nichts"); }
+    c.applyVariant("komplementaer");
+    for (int i = 0; i < 3; i++) {
+      int want = Palette.parseHex(before.substring(7 * i, 7 * i + 7)), got = Palette.parseHex(c.stopHex(i));
+      for (int sh = 0; sh <= 16; sh += 8)
+        expect("komplementär x2 Kanal", (got >> sh) & 255, (want >> sh) & 255, 0.03); // Rundung und Gamut
+    }
+
     System.out.println(fail == 0 ? "Modi: alle Prüfungen bestanden" : "Modi: " + fail + " Fehler");
     if (fail > 0) System.exit(1);
   }

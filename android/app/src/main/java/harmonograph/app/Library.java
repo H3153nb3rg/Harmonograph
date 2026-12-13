@@ -20,7 +20,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Modelle und Paletten der App: die 100 mitgelieferten Presets (Assets aus
+ * Modelle und Paletten der App: alle mitgelieferten Presets aller Modi (Assets aus
  * Harmonograph/data/presets) und Favoriten in filesDir/favorites, im selben
  * Format wie am Desktop (fav_<name>_<fingerabdruck>.json).
  */
@@ -101,11 +101,44 @@ final class Library {
     return AppJson.palette(base);
   }
 
+  /**
+   * Palette für die Anzeige: wie resolvePalette(), aber dunkle Paletten (etwa
+   * "ink") werden auf schwarzem Grund aufgehellt, solange keine Farbvariante
+   * gewählt ist. Fingerabdruck und Favoriten nutzen weiter resolvePalette().
+   */
+  Palette displayPalette(JSONObject params, boolean brightenDark) {
+    Palette p = resolvePalette(params);
+    if (!brightenDark || !variant(params).equals("original")) return p;
+    boolean white = "white".equals(AppJson.obj(params, "export").optString("background", "black"));
+    if (!white && p.meanLightness() < DARK_LIGHTNESS) p.applyVariant("hell");
+    return p;
+  }
+
+  /** Unter dieser mittleren Helligkeit (OKLab L) gilt eine Palette auf Schwarz als zu dunkel. */
+  static final double DARK_LIGHTNESS = 0.45;
+
+  /** Gewählte Farbvariante (pen.palette.variant), sonst "original". */
+  static String variant(JSONObject params) {
+    JSONObject spec = AppJson.obj(params, "pen").optJSONObject("palette");
+    return spec == null ? "original" : spec.optString("variant", "original");
+  }
+
+  /** Parameter mit anderer Farbvariante derselben Palette (Wischen nach unten). */
+  JSONObject withVariant(JSONObject params, String variant) {
+    JSONObject c = AppJson.copy(params);
+    JSONObject pal = AppJson.obj(AppJson.obj(c, "pen"), "palette");
+    if (variant.equals("original")) pal.remove("variant");
+    else AppJson.put(pal, "variant", variant);
+    return c;
+  }
+
   /** Parameter mit einer anderen Palette aus der Bibliothek (Tippen = nächste Palette). */
   JSONObject withPalette(JSONObject params, String paletteName) {
     JSONObject c = AppJson.copy(params);
     JSONObject pal = new JSONObject();
     AppJson.put(pal, "ref", paletteName);
+    String v = variant(params);
+    if (!v.equals("original")) AppJson.put(pal, "variant", v); // Variante bleibt beim Wechsel
     AppJson.put(AppJson.obj(c, "pen"), "palette", pal);
     return c;
   }

@@ -8,12 +8,19 @@ package harmonograph.core;
  * { "name": "...", "interpolation": "rgb|hsb|oklab",
  *   "stops": [ { "pos": 0, "color": "#RRGGBB", "alpha": 1 }, ... ],
  *   "mapping": "pathLength|time|angle|radius|speed|curvature",
- *   "cycles": 1, "mirror": false, "phase": 0 }
+ *   "cycles": 1, "mirror": false, "phase": 0,
+ *   "variant": "original|hell|dunkel|pastell|analog|komplementaer|triadisch" }
+ *
+ * Die Variante wandelt die Farbstopps harmonisch ab (im OKLCh-Farbraum, Ton
+ * und Sättigung bleiben stimmig). Exportierte Paletten enthalten die bereits
+ * abgewandelten Stopps und kein "variant" mehr, damit nichts doppelt wirkt.
  */
 public class Palette {
   public static final int LUT_SIZE = 1024;
   public static final String[] MAPPINGS = { "pathLength", "time", "angle", "radius", "speed", "curvature" };
   public static final String[] INTERPOLATIONS = { "rgb", "hsb", "oklab" };
+  /** Harmonische Abwandlungen einer Palette, siehe {@link #applyVariant(String)}. */
+  public static final String[] VARIANTS = { "original", "hell", "dunkel", "pastell", "analog", "komplementaer", "triadisch" };
 
   public String name = "palette";
   public String interpolation = "rgb";
@@ -46,6 +53,48 @@ public class Palette {
       }
     }
     buildLut();
+  }
+
+  /**
+   * Farbstopps harmonisch abwandeln und die Farbtabelle neu bauen. In OKLCh
+   * (Helligkeit L, Buntheit C, Farbton h):
+   *   hell          L' = 0.5 + 0.5 L   (dunkle Paletten wie "ink" auf schwarzem Grund)
+   *   dunkel        L' = 0.6 L         (für weißen Grund)
+   *   pastell       L' = 0.78 + 0.2 L, C' = 0.45 C
+   *   analog        h' = h + 30°
+   *   komplementaer h' = h + 180°
+   *   triadisch     h' = h + 120°
+   * Unbekannte Namen und "original" lassen die Palette unverändert.
+   */
+  public void applyVariant(String variant) {
+    if (variant == null || variant.equals("original") || pos == null) return;
+    for (int i = 0; i < pos.length; i++) {
+      float[] lab = toOklab(r[i], g[i], b[i]);
+      double L = lab[0], C = Math.hypot(lab[1], lab[2]), h = Math.atan2(lab[2], lab[1]);
+      switch (variant) {
+        case "hell": L = 0.5 + 0.5 * L; break;
+        case "dunkel": L = 0.6 * L; break;
+        case "pastell": L = 0.78 + 0.2 * L; C *= 0.45; break;
+        case "analog": h += Math.toRadians(30); break;
+        case "komplementaer": h += Math.PI; break;
+        case "triadisch": h += Math.toRadians(120); break;
+        default: return;
+      }
+      float[] out = new float[4];
+      fromOklab((float) L, (float) (C * Math.cos(h)), (float) (C * Math.sin(h)), out);
+      // auf 8 Bit runden: so ergibt der Export (#rrggbb) wieder exakt dieselbe Palette
+      r[i] = Math.round(out[0] * 255) / 255f;
+      g[i] = Math.round(out[1] * 255) / 255f;
+      b[i] = Math.round(out[2] * 255) / 255f;
+    }
+    buildLut();
+  }
+
+  /** Mittlere Helligkeit der Stopps (OKLab L, 0 = schwarz, 1 = weiß). */
+  public double meanLightness() {
+    double s = 0;
+    for (int i = 0; i < pos.length; i++) s += toOklab(r[i], g[i], b[i])[0];
+    return pos.length == 0 ? 1 : s / pos.length;
   }
 
   /** Farbe des Stopps i als "#rrggbb". */

@@ -78,6 +78,7 @@ public final class CoreJson {
       alpha[i] = (float) s.getDouble("alpha", 1);
     }
     p.setStops(pos, rgb, alpha);
+    p.applyVariant(o.getString("variant", "original"));
     return p;
   }
 

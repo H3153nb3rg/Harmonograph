@@ -170,6 +170,7 @@ final class AppJson {
       alpha[i] = (float) s.optDouble("alpha", 1);
     }
     p.setStops(pos, rgb, alpha);
+    p.applyVariant(o.optString("variant", "original"));
     return p;
   }
 

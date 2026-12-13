@@ -39,6 +39,13 @@
             android:entryValues="@array/gesture_pause_values"
             android:defaultValue="15" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/pref_cat_colors">
+        <SwitchPreference
+            android:key="brighten_dark"
+            android:title="@string/pref_brighten_dark"
+            android:summary="@string/pref_brighten_dark_summary"
+            android:defaultValue="true" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/pref_cat_dream">
         <SwitchPreference
             android:key="dream_interactive"
