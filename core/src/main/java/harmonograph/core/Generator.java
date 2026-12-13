@@ -15,6 +15,34 @@ public abstract class Generator {
   public static final String[] MODES = { HARMONOGRAPH, SPIROGRAPH, EPICYCLES };
 
   /**
+   * Drehtisch (Rotary): Die Zeichenfläche dreht mit canvasRpm um ihre Mitte,
+   * die zugleich Bildmitte ist. Die Mechanik steht um (tableOffsetX,
+   * tableOffsetY) neben dieser Drehmitte. Der Harmonograph nutzt nur canvasRpm;
+   * seine Lage zur Drehmitte bestimmt dort die Basis (offsetX/offsetY).
+   */
+  public double canvasRpm, tableOffsetX, tableOffsetY;
+  /** Drehwinkel der Zeichenfläche bei der letzten Berechnung (Radiant). */
+  public double lastCanvasAngle;
+
+  /**
+   * Punkt (x, y) der Mechanik zur Zeit t in Koordinaten der Zeichenfläche:
+   * verschieben um den Tisch-Versatz, dann wie im Original um +phiC drehen.
+   */
+  public void toCanvas(double x, double y, double t, double[] out) {
+    x += tableOffsetX;
+    y += tableOffsetY;
+    double phiC = 2 * Math.PI * canvasRpm * t;
+    lastCanvasAngle = phiC;
+    if (phiC == 0) { out[0] = x; out[1] = y; return; }
+    double c = Math.cos(phiC), s = Math.sin(phiC);
+    out[0] = x * c - y * s;
+    out[1] = x * s + y * c;
+  }
+
+  /** Abstand des Tisch-Versatzes von der Drehmitte (für reach()). */
+  protected double tableReach() { return Math.hypot(tableOffsetX, tableOffsetY); }
+
+  /**
    * Stiftposition auf der Zeichenfläche zur Zeit t.
    * @return false, wenn die Stellung mechanisch unmöglich ist (Stift abheben)
    */

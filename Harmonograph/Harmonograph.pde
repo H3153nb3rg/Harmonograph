@@ -54,7 +54,7 @@ int previewX, previewY, previewSize;
 final LinkedHashMap<String, String[]> sliderDefs = new LinkedHashMap<String, String[]>();
 // Schalter: Name -> JSON-Pfad
 final LinkedHashMap<String, String> toggleDefs = new LinkedHashMap<String, String>();
-// Regler und Schalter, die nur in einem Modus sichtbar sind: Name -> Modus
+// Regler und Schalter, die nur in bestimmten Modi sichtbar sind: Name -> Modi (durch Komma getrennt)
 final HashMap<String, String> controlMode = new HashMap<String, String>();
 String buildMode = null;  // Modus, dem beim Aufbau neue Regler zugeordnet werden
 int epiSel = 0;           // Epizykel: gerade bearbeiteter Kreis (0-basiert)
@@ -180,9 +180,10 @@ void drawArms(PGraphics pg, Drawing d, Machine m, double t, float scaleFactor) {
 void drawGears(PGraphics pg, Drawing d, Spirograph s, double t, float scaleFactor) {
   double[] q = new double[2];
   s.penOnCanvas(t, q);
-  float[] C = mp(d, new double[] { 0, 0 }, 0);
-  float[] W = mp(d, new double[] { s.wheelX(), s.wheelY() }, 0);
+  float[] W = onCanvas(d, s, s.wheelX(), s.wheelY(), t);
+  float[] C = onCanvas(d, s, 0, 0, t);
   float[] P = mp(d, q, 0);
+  tableCenter(pg, d, s, scaleFactor);
   float ringD = (float) (2 * s.ringTeeth * d.scale), wheelD = (float) (2 * s.wheelTeeth * d.scale);
   pg.stroke(255, 255, 255, 120);
   pg.ellipse(C[0], C[1], ringD, ringD);
@@ -197,10 +198,11 @@ void drawGears(PGraphics pg, Drawing d, Spirograph s, double t, float scaleFacto
 void drawCircles(PGraphics pg, Drawing d, Epicycles e, double t, float scaleFactor) {
   double[] q = new double[2];
   e.penOnCanvas(t, q);
-  double[] j = e.lastJoints;
+  double[] j = e.lastJoints.clone();
+  tableCenter(pg, d, e, scaleFactor);
   for (int k = 0; k < e.count(); k++) {
-    float[] A = mp(d, new double[] { j[2 * k], j[2 * k + 1] }, 0);
-    float[] B = mp(d, new double[] { j[2 * k + 2], j[2 * k + 3] }, 0);
+    float[] A = onCanvas(d, e, j[2 * k], j[2 * k + 1], t);
+    float[] B = onCanvas(d, e, j[2 * k + 2], j[2 * k + 3], t);
     float dia = (float) (2 * Math.abs(e.radius[k]) * d.scale);
     pg.stroke(255, 255, 255, 70);
     pg.ellipse(A[0], A[1], dia, dia);
@@ -208,6 +210,23 @@ void drawCircles(PGraphics pg, Drawing d, Epicycles e, double t, float scaleFact
     pg.line(A[0], A[1], B[0], B[1]);
   }
   penDot(pg, mp(d, q, 0), scaleFactor);
+}
+
+/** Punkt der Mechanik über den Drehtisch auf den Bildschirm. */
+float[] onCanvas(Drawing d, Generator gen, double x, double y, double t) {
+  double[] o = new double[2];
+  gen.toCanvas(x, y, t, o);
+  return mp(d, o, 0);
+}
+
+/** Drehmitte als kleines Kreuz, sobald der Tisch dreht oder versetzt ist. */
+void tableCenter(PGraphics pg, Drawing d, Generator gen, float scaleFactor) {
+  if (gen.canvasRpm == 0 && gen.tableOffsetX == 0 && gen.tableOffsetY == 0) return;
+  float[] c = mp(d, new double[] { 0, 0 }, 0);
+  float r = 6 * scaleFactor;
+  pg.stroke(255, 255, 255, 140);
+  pg.line(c[0] - r, c[1], c[0] + r, c[1]);
+  pg.line(c[0], c[1] - r, c[0], c[1] + r);
 }
 
 void penDot(PGraphics pg, float[] S, float scaleFactor) {
@@ -443,9 +462,10 @@ void buildUI() {
   y = section("Maschine", x, y);
   int modeY = y;
   y += 24;
+  // Drehtisch: in allen Modi (beim Harmonographen die drehende Zeichenfläche des Originals)
+  y = slider("machine.canvasRotationRpm", "Drehtisch RPM", -20, 20, x, y, w, h) + dy;
   int y0 = y, yMax = y;
   buildMode = Generator.HARMONOGRAPH;
-  y = slider("machine.canvasRotationRpm", "Zeichenfläche RPM", -20, 20, x, y, w, h) + dy;
   y = slider("machine.base.offsetX", "Basis X", -1500, 1500, x, y, w, h) + dy;
   y = slider("machine.base.offsetY", "Basis Y", -1500, 1500, x, y, w, h) + dy;
   y = slider("machine.base.handDistance", "Handabstand", 0, 2500, x, y, w, h) + dy;
@@ -466,7 +486,7 @@ void buildUI() {
   y = intSlider("machine.spirograph.wheelTeeth", "Rad r (Zähne)", 4, 150, x, y, w, h) + dy;
   y = slider("machine.spirograph.penDistance", "Stiftabstand d", 0, 200, x, y, w, h) + dy;
   y = slider("machine.spirograph.speedRpm", "Tempo RPM", -5, 5, x, y, w, h) + dy;
-  yMax = max(yMax, y);
+  int ySpiro = y;
 
   y = y0;
   buildMode = Generator.EPICYCLES;
@@ -478,6 +498,11 @@ void buildUI() {
   cp5.addTextlabel("epiList").setPosition(x - 4, y).setColorValue(color(170)).setText("");
   controlMode.put("epiList", Generator.EPICYCLES);
   y += 16;
+  y = max(y, ySpiro);
+  // Lage der Mechanik zur Drehmitte (beim Harmonographen übernimmt das die Basis)
+  buildMode = Generator.SPIROGRAPH + "," + Generator.EPICYCLES;
+  y = slider("machine.table.offsetX", "Tisch-Versatz X", -300, 300, x, y, w, h) + dy;
+  y = slider("machine.table.offsetY", "Tisch-Versatz Y", -300, 300, x, y, w, h) + dy;
   yMax = max(yMax, y);
   buildMode = null;
   y = yMax;
@@ -566,12 +591,18 @@ String modeLabel(String mode) {
   return mode;
 }
 
+/** Gehört der Regler zum Modus? Regler ohne Zuordnung gelten überall. */
+boolean inMode(String name, String mode) {
+  String m = controlMode.get(name);
+  return m == null || Arrays.asList(m.split(",")).contains(mode);
+}
+
 /** Nur die Regler des aktiven Modus zeigen. */
 void updateModeVisibility() {
   String mode = params.mode();
-  for (Map.Entry<String, String> e : controlMode.entrySet()) {
-    Controller c = cp5.getController(e.getKey());
-    if (c != null) c.setVisible(e.getValue().equals(mode));
+  for (String name : controlMode.keySet()) {
+    Controller c = cp5.getController(name);
+    if (c != null) c.setVisible(inMode(name, mode));
   }
 }
 
@@ -656,8 +687,7 @@ void syncUI() {
   String mode = params.mode();
   if (mode.equals(Generator.EPICYCLES)) epiSel = constrain(epiSel, 0, epiCircles().size() - 1);
   for (Map.Entry<String, String[]> e : sliderDefs.entrySet()) {
-    String cm = controlMode.get(e.getKey());
-    if (cm != null && !cm.equals(mode)) continue;
+    if (!inMode(e.getKey(), mode)) continue;
     String path = e.getValue()[0];
     double v;
     if (path.equals("ui.epi.count")) v = epiCircles().size();
@@ -674,8 +704,7 @@ void syncUI() {
     s.setValue((float) v);
   }
   for (Map.Entry<String, String> e : toggleDefs.entrySet()) {
-    String cm = controlMode.get(e.getKey());
-    if (cm != null && !cm.equals(mode)) continue;
+    if (!inMode(e.getKey(), mode)) continue;
     Toggle t = (Toggle) cp5.getController(e.getKey());
     t.setValue(toggleState(e.getValue(), pal) ? 1 : 0);
   }
