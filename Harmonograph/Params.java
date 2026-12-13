@@ -95,9 +95,22 @@ public class Params {
     String mode = CoreJson.mode(m);
     if (mode.equals(Generator.SPIROGRAPH)) {
       JSONObject s = obj(m, "spirograph");
-      if (!s.hasKey("type")) s.setString("type", Modes.SPIRO_TYPE);
-      def(s, "ringTeeth", Modes.SPIRO_RING); def(s, "wheelTeeth", Modes.SPIRO_WHEEL);
-      def(s, "penDistance", Modes.SPIRO_PEN); def(s, "speedRpm", Modes.SPIRO_RPM);
+      def(s, "ringTeeth", Modes.SPIRO_RING); def(s, "penDistance", Modes.SPIRO_PEN);
+      JSONArray w = s.getJSONArray("wheels");
+      if (w == null || w.size() == 0) {
+        // älteres Format mit einem Rad direkt im Abschnitt: in die Räderliste übernehmen
+        w = new JSONArray();
+        w.append(wheel(s.getDouble("wheelTeeth", Modes.SPIRO_WHEEL), "epi".equals(s.getString("type", Modes.SPIRO_TYPE)),
+          s.getDouble("speedRpm", Modes.SPIRO_RPM)));
+        s.setJSONArray("wheels", w);
+      }
+      s.remove("type"); s.remove("wheelTeeth"); s.remove("speedRpm");
+      for (int i = 0; i < w.size(); i++) {
+        JSONObject k = w.getJSONObject(i);
+        def(k, "teeth", Modes.SPIRO_WHEEL);
+        if (!k.hasKey("type")) k.setString("type", Modes.SPIRO_TYPE);
+        def(k, "speedRpm", Modes.SPIRO_RPM);
+      }
     } else if (mode.equals(Generator.EPICYCLES)) {
       JSONObject e = obj(m, "epicycles");
       JSONArray c = e.getJSONArray("circles");
@@ -119,6 +132,14 @@ public class Params {
       JSONObject r = obj(m, "rightHand");
       def(r, "speedRpm", -2); def(r, "arm1Length", 100); def(r, "arm2Length", 650); def(r, "arm2Extension", 50);
     }
+  }
+
+  public static JSONObject wheel(double teeth, boolean epi, double speedRpm) {
+    JSONObject k = new JSONObject();
+    def(k, "teeth", teeth);
+    k.setString("type", epi ? "epi" : "hypo");
+    def(k, "speedRpm", speedRpm);
+    return k;
   }
 
   public static JSONObject circle(double radius, double rpm, double phaseDeg) {

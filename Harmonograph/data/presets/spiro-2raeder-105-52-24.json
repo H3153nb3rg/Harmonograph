@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1.0",
+  "type": "harmonograph-preset",
+  "name": "spiro-2raeder-105-52-24",
+  "source": {
+    "generator": "handmade"
+  },
+  "machine": {
+    "mode": "spirograph",
+    "spirograph": {
+      "ringTeeth": 105,
+      "penDistance": 20,
+      "wheels": [
+        {
+          "teeth": 52,
+          "type": "hypo",
+          "speedRpm": 1
+        },
+        {
+          "teeth": 24,
+          "type": "hypo",
+          "speedRpm": -2
+        }
+      ]
+    }
+  },
+  "pen": {
+    "style": "colored",
+    "palette": {
+      "ref": "sunset"
+    },
+    "strokeWidthRel": 0.0008,
+    "alpha": 0.6
+  },
+  "render": {
+    "live": false,
+    "acceleration": 500,
+    "cutOutsidePixels": false
+  },
+  "export": {
+    "sizeCm": 42,
+    "dpi": 360,
+    "bitDepth": 16,
+    "colorSpace": "sRGB",
+    "background": "black",
+    "marginRel": 0.05
+  },
+  "video": {
+    "sizePx": 1080,
+    "fps": 30,
+    "durationSec": 30,
+    "holdSec": 3,
+    "showMachine": true
+  }
+}

@@ -59,6 +59,22 @@ public class ModesTest {
     rot.canvasRpm = 0.2;
     expect("Periode mit Drehtisch", rot.period(5000), 60, 1e-9);
 
+    // Räderkette: zwei Räder = drei Zeiger; Periode und Punkte gegen direkte Rechnung
+    Spirograph two = new Spirograph(96, 20, new double[] { 48, 18 }, new boolean[] { false, true }, new double[] { 1, 2 });
+    for (int i = 0; i < 50; i++) {
+      double t = i * 0.173, th1 = 2 * Math.PI * t, th2 = 2 * Math.PI * 2 * t;
+      double phi1 = -(96 - 48) / 48.0 * th1;           // Rad 1 rollt innen im Ring
+      double a2 = phi1 + th2, phi2 = phi1 + (48 + 18) / 18.0 * th2; // Rad 2 außen an Rad 1
+      double x = 48 * Math.cos(th1) + 66 * Math.cos(a2) + 20 * Math.cos(phi2 + Math.PI);
+      double y = 48 * Math.sin(th1) + 66 * Math.sin(a2) + 20 * Math.sin(phi2 + Math.PI);
+      two.penOnCanvas(t, q);
+      expect("Räderkette x", q[0], x, 1e-9);
+      expect("Räderkette y", q[1], y, 1e-9);
+    }
+    // eine Stufe in der Kette = klassischer Spirograph
+    Spirograph one = new Spirograph(105, 30, new double[] { 36 }, new boolean[] { false }, new double[] { 1 });
+    expect("Kette mit einem Rad: Periode", one.period(5000), 12, 1e-9);
+
     // Palettenvarianten: "hell" hebt dunkle Paletten an, Komplementär zweimal ergibt wieder das Original
     Palette ink = new Palette();
     ink.setStops(new float[] { 0, 1 }, new int[] { 0x1b1b1b, 0x5a5a5a }, new float[] { 1, 0.6f });
