@@ -7,6 +7,8 @@ Neben dem Harmonographen gibt es zwei weitere Modi (Auswahl *Modus* im Bereich M
 - **Spirograph**: Ein Zahnrad mit *r* Zähnen rollt innen (Hypotrochoide) oder außen (Epitrochoide, Schalter „Rad rollt außen“) an einem festen Ring mit *R* Zähnen; der Stift sitzt im Abstand *d* vom Radmittelpunkt. Die Figur schließt sich nach r / ggT(R, r) Umläufen.
 - **Epizykel**: bis zu 8 verkettete Kreise mit Radius, Frequenz (RPM) und Phase. *Anzahl Kreise* fügt Kreise an oder entfernt sie, *Bearbeite Kreis Nr.* wählt den Kreis für die drei Regler darunter. Sind alle Frequenzen ≡ 1 (mod s), hat das Bild s-zählige Symmetrie; eine leicht verstimmte Frequenz (z. B. 6.02 statt 6) lässt die Figur langsam kreisen und zu einer Rosette zusammenwachsen.
 
+**Drehtisch** (alle Modi): *Drehtisch RPM* dreht das Papier während des Zeichnens um die Bildmitte; beim Harmonographen ist das die drehende Zeichenfläche des Originals. Bei Spirograph und Epizykel verschiebt *Tisch-Versatz X/Y* die Mechanik zusätzlich aus der Drehmitte. Drehzahlen wie 1/5 RPM halten die Periode kurz (kgV der Umläufe), krumme Werte füllen das Bild bis zur maximalen Laufzeit. Die Einblendung (M) zeigt die Drehmitte als kleines Kreuz.
+
 Export, Farben, Favoriten, Laden aus PNG/SVG/JSON, Video und *Zufall* funktionieren in allen Modi. Beim Wechsel des Modus merkt sich das Programm die Maschine des alten Modus; zurückgeschaltet ist sie wieder da.
 
 ![Bedienoberfläche](docs/screenshot.png)
@@ -53,7 +55,7 @@ Der Schalter *Favorit (F)* speichert den aktuellen Stand als `data/favorites/fav
 
 - `data/presets/*.json`: alle 100 Galerie-Einträge, die im Quelltext von htmlspirograph.com stehen (hs7670 bis hs7769, Schema 1.0). Die Zuordnung der 20 Hash-Felder ist am Original-Skript geprüft (`source.mappingVerified: true`): live, Beschleunigung, Stift, Cut, Helligkeit, Canvas-Drehung, Basis X/Y, Handabstand, links Drehzahl/Arm 1/Arm 2, rechts Drehzahl/Arm 1/Arm 2/Verlängerung, linker Startwinkel, reserviert, Hash-Version, Prüfsumme.
 - Drehzahlen: Das Original dreht pro Rechenschritt um `speedRpm` Grad (die Seite zeigt den Wert ×10 als „RPM“). Für die Form zählt nur das Verhältnis, deshalb werden die Werte unverändert übernommen. Die Mechanik (`core/…/Machine.java`) liefert für alle 100 Presets dieselben Punkte wie das Original.
-- Weitere Presets für die neuen Modi: `spiro-*.json` und `epi-*.json`. Im Parameter-JSON steht dafür `machine.mode` (`spirograph` oder `epicycles`) mit dem Abschnitt `machine.spirograph` (`type` hypo/epi, `ringTeeth`, `wheelTeeth`, `penDistance`, `speedRpm`) bzw. `machine.epicycles.circles` (je `radius`, `rpm`, `phaseDeg`). Fehlt `mode`, ist es ein Harmonograph; bestehende Presets und Favoriten bleiben dadurch unverändert gültig.
+- Weitere Presets für die neuen Modi: `spiro-*.json` und `epi-*.json`, mit Drehtisch `drehtisch-*.json`. Drehtisch: `machine.canvasRotationRpm` (alle Modi) und `machine.table.offsetX/offsetY` (Spirograph, Epizykel); fehlen die Felder, steht der Tisch still. Im Parameter-JSON steht dafür `machine.mode` (`spirograph` oder `epicycles`) mit dem Abschnitt `machine.spirograph` (`type` hypo/epi, `ringTeeth`, `wheelTeeth`, `penDistance`, `speedRpm`) bzw. `machine.epicycles.circles` (je `radius`, `rpm`, `phaseDeg`). Fehlt `mode`, ist es ein Harmonograph; bestehende Presets und Favoriten bleiben dadurch unverändert gültig.
 - `data/palettes/*.json`: Farbstopps (`pos`, `color`, `alpha`), Interpolation `rgb|hsb|oklab`, Mapping `pathLength|time|angle|radius|speed|curvature`, `cycles`, `mirror`, `phase`. Eigene Paletten einfach als weitere Datei ablegen und *Neu zeichnen* drücken.
 
 ## Aufbau
@@ -79,7 +81,7 @@ Die rechnenden Klassen liegen in `core/src/main/java/harmonograph/core/`, damit 
 
 | Datei | Aufgabe |
 |---|---|
-| `Generator.java` | gemeinsame Schnittstelle aller Modi (Stiftposition, Periode, Drehzahlen) |
+| `Generator.java` | gemeinsame Schnittstelle aller Modi (Stiftposition, Periode, Drehzahlen) und Drehtisch |
 | `Machine.java` | Harmonograph: Kurbeln, Gelenk (Kreisschnitt), Stift, drehende Zeichenfläche, Periode |
 | `Epicycles.java` | Epizykel: verkettete Kreise |
 | `Spirograph.java` | Spirograph als Sonderfall zweier Kreise (Hypo-/Epitrochoide) |

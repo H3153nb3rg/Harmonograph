@@ -14,7 +14,6 @@ package harmonograph.core;
  * unter 1e-4 Einheiten über 3000 Schritte für alle 100 Galerie-Presets).
  */
 public class Machine extends Generator {
-  public double canvasRpm;
   public double offsetX, offsetY, handDistance;
   public double leftRpm, leftArm1, leftArm2, leftOffsetRad;
   public double rightRpm, rightArm1, rightArm2, rightExt;
@@ -23,7 +22,6 @@ public class Machine extends Generator {
   public final double[] lastL = new double[2], lastR = new double[2];
   public final double[] lastPL = new double[2], lastPR = new double[2];
   public final double[] lastJ = new double[2], lastS = new double[2];
-  public double lastCanvasAngle;
 
   /**
    * Stiftposition auf der Zeichenfläche (bereits um +phiC gedreht).

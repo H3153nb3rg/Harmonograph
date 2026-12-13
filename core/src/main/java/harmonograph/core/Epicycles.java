@@ -13,7 +13,7 @@ package harmonograph.core;
 public class Epicycles extends Generator {
   public double[] radius = new double[0], rpm = new double[0], phaseRad = new double[0];
 
-  /** Gelenke der letzten Berechnung: Mittelpunkt, Ende von Kreis 1, ..., Stift (je x,y). */
+  /** Gelenke der letzten Berechnung in Koordinaten der Mechanik (vor Drehtisch): Mittelpunkt, Ende von Kreis 1, ..., Stift (je x,y). */
   public double[] lastJoints = new double[2];
 
   public Epicycles() {}
@@ -43,7 +43,7 @@ public class Epicycles extends Generator {
       y += radius[k] * Math.sin(a);
       lastJoints[2 * k + 2] = x; lastJoints[2 * k + 3] = y;
     }
-    out[0] = x; out[1] = y;
+    toCanvas(x, y, t, out); // Drehtisch (ohne Drehung und Versatz: unverändert)
     return true;
   }
 
@@ -51,19 +51,21 @@ public class Epicycles extends Generator {
   public double maxAbsRpm() {
     double m = 0;
     for (int k = 0; k < rpm.length; k++) if (radius[k] != 0) m = Math.max(m, Math.abs(rpm[k]));
+    m = Math.max(m, Math.abs(canvasRpm));
     return m < 1e-9 ? 1 : m;
   }
 
   @Override
   public double period(double maxMinutes) {
-    double[] r = new double[rpm.length];
+    double[] r = new double[rpm.length + 1];
     for (int k = 0; k < rpm.length; k++) r[k] = radius[k] != 0 ? rpm[k] : 0;
+    r[rpm.length] = canvasRpm;
     return periodOf(r, maxMinutes);
   }
 
   @Override
   public double reach() {
-    double s = 0;
+    double s = tableReach();
     for (double r : radius) s += Math.abs(r);
     return s;
   }

@@ -8,6 +8,8 @@ package harmonograph.core;
  *
  * Schema (machine):
  *   "mode": "harmonograph" (Standard, Feld darf fehlen) | "spirograph" | "epicycles"
+ *   alle Modi: canvasRotationRpm (Drehtisch, fehlt = 0)
+ *   spirograph/epicycles zusätzlich: table{ offsetX, offsetY } (Mechanik neben der Drehmitte, fehlt = 0)
  *   harmonograph: canvasRotationRpm, base{...}, leftHand{...}, rightHand{...}
  *   spirograph:   spirograph{ type: "hypo"|"epi", ringTeeth, wheelTeeth, penDistance, speedRpm }
  *   epicycles:    epicycles{ circles: [ { radius, rpm, phaseDeg }, ... ] }
@@ -37,9 +39,12 @@ public final class Modes {
 
   public static Generator generator(Reader m) {
     String mode = mode(m);
-    if (mode.equals(Generator.SPIROGRAPH)) return spirograph(m);
-    if (mode.equals(Generator.EPICYCLES)) return epicycles(m);
-    return machine(m);
+    if (mode.equals(Generator.HARMONOGRAPH)) return machine(m);
+    Generator g = mode.equals(Generator.SPIROGRAPH) ? spirograph(m) : epicycles(m);
+    g.canvasRpm = m.num("canvasRotationRpm", 0);
+    g.tableOffsetX = m.num("table.offsetX", 0);
+    g.tableOffsetY = m.num("table.offsetY", 0);
+    return g;
   }
 
   public static Machine machine(Reader m) {

@@ -42,6 +42,7 @@ public class Randomizer {
     s.setInt("wheelTeeth", r);
     s.setDouble("penDistance", d);
     if (!s.hasKey("speedRpm")) s.setInt("speedRpm", 1);
+    randomTable(p, rnd, epi ? R + r + d : R - r + d);
     return finish(p, "spirograph");
   }
 
@@ -78,7 +79,29 @@ public class Randomizer {
       k.setDouble("rpm", f + (rnd.nextDouble() < 0.5 ? -1 : 1) * (rnd.nextDouble() < 0.5 ? 0.01 : 0.02));
     }
     Params.obj(p.machine(), "epicycles").setJSONArray("circles", c);
+    double reach = 0;
+    for (int i = 0; i < c.size(); i++) reach += Math.abs(c.getJSONObject(i).getDouble("radius"));
+    randomTable(p, rnd, reach);
     return finish(p, "epizykel");
+  }
+
+  /**
+   * Drehtisch für Spirograph und Epizykel: mit 40 % dreht der Tisch mit ±1/n RPM
+   * (n = 2..12, die Periode bleibt endlich), mit 30 % steht die Mechanik dazu
+   * bis zu 40 % ihrer Reichweite neben der Drehmitte. Sonst steht der Tisch still.
+   */
+  static void randomTable(Params p, Random rnd, double reach) {
+    JSONObject m = p.machine();
+    m.remove("canvasRotationRpm");
+    m.remove("table");
+    if (rnd.nextDouble() >= 0.4) return;
+    m.setDouble("canvasRotationRpm", sign(rnd) / (2 + rnd.nextInt(11)));
+    if (rnd.nextDouble() < 0.3 / 0.4) {
+      double r = rnd.nextDouble() * 0.4 * reach, a = rnd.nextDouble() * 2 * Math.PI;
+      JSONObject t = Params.obj(m, "table");
+      t.setDouble("offsetX", Math.round(r * Math.cos(a)));
+      t.setDouble("offsetY", Math.round(r * Math.sin(a)));
+    }
   }
 
   static Params finish(Params p, String generator) {

@@ -38,6 +38,27 @@ public class ModesTest {
     expect("maxRadius Hypo", an.maxRadius, 105 - 36 + 30, 1e-3);
     if (an.gaps != 0) { fail++; System.out.println("FEHLER: Lücken im Spirograph"); }
 
+    // Drehtisch: Kreis mit +1 RPM auf einem Tisch mit -1 RPM steht auf dem Papier still
+    Epicycles still = new Epicycles(new double[] { 120 }, new double[] { 1 }, new double[] { 0 });
+    still.canvasRpm = -1;
+    for (int i = 0; i < 20; i++) {
+      still.penOnCanvas(i * 0.037, q);
+      expect("Drehtisch steht x", q[0], 120, 1e-9);
+      expect("Drehtisch steht y", q[1], 0, 1e-9);
+    }
+    // Versatz ohne eigene Bewegung: Stift zeichnet einen Kreis mit Radius |Versatz|
+    Epicycles off = new Epicycles(new double[] { 0 }, new double[] { 0 }, new double[] { 0 });
+    off.canvasRpm = 0.5; off.tableOffsetX = 60; off.tableOffsetY = 80;
+    expect("Versatz Periode", off.period(5000), 2, 1e-12);
+    for (int i = 0; i < 20; i++) {
+      off.penOnCanvas(i * 0.11, q);
+      expect("Versatz Radius", Math.hypot(q[0], q[1]), 100, 1e-9);
+    }
+    // Drehtisch verlängert die Periode: Hypo 105/36 (12 min) mit Tisch 1/5 RPM -> kgV(12, 5) = 60
+    Spirograph rot = new Spirograph(105, 36, 30, false, 1);
+    rot.canvasRpm = 0.2;
+    expect("Periode mit Drehtisch", rot.period(5000), 60, 1e-9);
+
     System.out.println(fail == 0 ? "Modi: alle Prüfungen bestanden" : "Modi: " + fail + " Fehler");
     if (fail > 0) System.exit(1);
   }
