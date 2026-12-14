@@ -2,8 +2,8 @@ package harmonograph.core;
 
 /**
  * Gemeinsame Schnittstelle aller Kurvenerzeuger (Modi): Harmonograph
- * ({@link Machine}), Epizykel ({@link Epicycles}) und Spirograph
- * ({@link Spirograph}). PathTracer, Analysis, Vorschau, PNG, SVG und Video
+ * ({@link Machine}), Epizykel ({@link Epicycles}), Spirograph
+ * ({@link Spirograph}) und Maurer-Rose ({@link Maurer}). PathTracer, Analysis, Vorschau, PNG, SVG und Video
  * arbeiten nur mit dieser Schnittstelle.
  *
  * Koordinaten wie im Harmonographen: Ursprung = Drehmitte der Zeichenfläche,
@@ -11,8 +11,9 @@ package harmonograph.core;
  */
 public abstract class Generator {
   /** Modusnamen im Parameter-JSON (machine.mode); fehlt das Feld, gilt "harmonograph". */
-  public static final String HARMONOGRAPH = "harmonograph", SPIROGRAPH = "spirograph", EPICYCLES = "epicycles";
-  public static final String[] MODES = { HARMONOGRAPH, SPIROGRAPH, EPICYCLES };
+  public static final String HARMONOGRAPH = "harmonograph", SPIROGRAPH = "spirograph", EPICYCLES = "epicycles",
+    MAURER = "maurer";
+  public static final String[] MODES = { HARMONOGRAPH, SPIROGRAPH, EPICYCLES, MAURER };
 
   /**
    * Drehtisch (Rotary): Die Zeichenfläche dreht mit canvasRpm um ihre Mitte,
@@ -47,6 +48,13 @@ public abstract class Generator {
    * @return false, wenn die Stellung mechanisch unmöglich ist (Stift abheben)
    */
   public abstract boolean penOnCanvas(double t, double[] out);
+
+  /**
+   * Nächste Ecke des Pfads nach der Zeit t (echt größer als t), an der der
+   * PathTracer einen Punkt setzen muss, damit sie nicht abgerundet wird.
+   * Glatte Kurven haben keine: Standard +unendlich.
+   */
+  public double nextBreak(double t) { return Double.POSITIVE_INFINITY; }
 
   /** Größter Betrag der Drehzahlen (für die Schrittweite). */
   public abstract double maxAbsRpm();
