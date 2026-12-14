@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1.0",
+  "type": "harmonograph-preset",
+  "name": "thomas-b020-schraeg",
+  "source": {
+    "generator": "handmade"
+  },
+  "machine": {
+    "mode": "thomas",
+    "thomas": {
+      "b": 0.2,
+      "start": {
+        "x": 0.1,
+        "y": 0,
+        "z": -0.1
+      },
+      "skip": 50,
+      "duration": 3000,
+      "scale": 60,
+      "speed": 100,
+      "azimuthDeg": 60,
+      "elevationDeg": -25,
+      "rollDeg": 0,
+      "spinRpm": 0
+    }
+  },
+  "pen": {
+    "style": "colored",
+    "palette": {
+      "ref": "default-colored"
+    },
+    "strokeWidthRel": 0.0008,
+    "alpha": 0.45
+  },
+  "render": {
+    "live": false,
+    "acceleration": 500,
+    "cutOutsidePixels": false
+  },
+  "export": {
+    "sizeCm": 42,
+    "dpi": 360,
+    "bitDepth": 16,
+    "colorSpace": "sRGB",
+    "background": "black",
+    "marginRel": 0.05
+  },
+  "video": {
+    "sizePx": 1080,
+    "fps": 30,
+    "durationSec": 30,
+    "holdSec": 3,
+    "showMachine": false
+  }
+}

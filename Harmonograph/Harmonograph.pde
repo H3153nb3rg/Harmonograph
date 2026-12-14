@@ -10,7 +10,8 @@ import harmonograph.core.*;
  * (Prinzip von htmlspirograph.com), mit Farbpaletten, 16-Bit-PNG mit 360 dpi,
  * SVG, MP4 des Zeichenvorgangs und eingebetteten Parametern.
  * Weitere Modi: Spirograph (Hypo-/Epitrochoide), Epizykel (Fourier-Kreise) und
- * Maurer-Rose (Punkte einer Rose r = sin(n·θ) im Winkelabstand d, gerade verbunden).
+ * Maurer-Rose (Punkte einer Rose r = sin(n·θ) im Winkelabstand d, gerade verbunden)
+ * und Thomas-Attraktor (chaotische Bahn im Raum, als Projektion).
  *
  * Benötigte Bibliotheken (Sketch > Bibliothek importieren > Bibliotheken verwalten):
  *   - ControlP5
@@ -62,7 +63,7 @@ int epiSel = 0;           // Epizykel: gerade bearbeiteter Kreis (0-basiert)
 int spiroSel = 0;         // Spirograph: gerade bearbeitetes Rad (0-basiert)
 // Maschinenwerte der zuletzt benutzten anderen Modi, damit ein Wechsel hin und zurück nichts verliert
 final HashMap<String, JSONObject> machineStash = new HashMap<String, JSONObject>();
-final String[] MODE_LABELS = { "Harmonograph", "Spirograph", "Epizykel", "Maurer-Rose" };
+final String[] MODE_LABELS = { "Harmonograph", "Spirograph", "Epizykel", "Maurer-Rose", "Thomas-Attraktor" };
 // Anzeige zu Palette.VARIANTS
 final String[] VARIANT_LABELS = { "Original", "Heller", "Dunkler", "Pastell", "Analog (+30°)", "Komplementär", "Triadisch (+120°)" };
 
@@ -158,6 +159,7 @@ void drawMachine(PGraphics pg, Drawing d, Generator gen, double t, float scaleFa
   else if (gen instanceof Spirograph) drawGears(pg, d, (Spirograph) gen, t, scaleFactor);
   else if (gen instanceof Epicycles) drawCircles(pg, d, (Epicycles) gen, t, scaleFactor);
   else if (gen instanceof Maurer) drawRose(pg, d, (Maurer) gen, t, scaleFactor);
+  else if (gen instanceof Thomas) drawAxes(pg, d, (Thomas) gen, t, scaleFactor);
   pg.popMatrix();
   pg.popStyle();
 }
@@ -236,6 +238,24 @@ void drawRose(PGraphics pg, Drawing d, Maurer m, double t, float scaleFactor) {
     pg.vertex(P[0], P[1]);
   }
   pg.endShape();
+  penDot(pg, mp(d, q, 0), scaleFactor);
+}
+
+/** Thomas-Attraktor: Raumachsen x, y, z (rot, grün, blau) im aktuellen Blick, dazu der Stift. */
+void drawAxes(PGraphics pg, Drawing d, Thomas th, double t, float scaleFactor) {
+  double[] q = new double[2], a = new double[2];
+  th.penOnCanvas(t, q);
+  tableCenter(pg, d, th, scaleFactor);
+  double[] o = new double[2];
+  th.project(th.cx, th.cy, th.cz, t, o);
+  float[] O = onCanvas(d, th, o[0], o[1], t);
+  int[] col = { color(255, 110, 110, 200), color(120, 230, 120, 200), color(120, 170, 255, 200) };
+  for (int k = 0; k < 3; k++) {
+    th.project(th.cx + (k == 0 ? 4 : 0), th.cy + (k == 1 ? 4 : 0), th.cz + (k == 2 ? 4 : 0), t, a);
+    float[] A = onCanvas(d, th, a[0], a[1], t);
+    pg.stroke(col[k]);
+    pg.line(O[0], O[1], A[0], A[1]);
+  }
   penDot(pg, mp(d, q, 0), scaleFactor);
 }
 
@@ -543,9 +563,22 @@ void buildUI() {
   cp5.addTextlabel("maurerInfo").setPosition(x - 4, y).setColorValue(color(170)).setText("");
   controlMode.put("maurerInfo", Generator.MAURER);
   y += 16;
+  int yMaurer = y;
+
+  y = y0;
+  buildMode = Generator.THOMAS;
+  y = slider("machine.thomas.b", "Dämpfung b", 0.05f, 0.35f, x, y, w, h) + dy;
+  y = slider("machine.thomas.duration", "Länge (Zeiteinheiten)", 100, 10000, x, y, w, h) + dy;
+  y = slider("machine.thomas.speed", "Tempo (Einheiten/min)", 1, 500, x, y, w, h) + dy;
+  y = slider("machine.thomas.azimuthDeg", "Blick: Azimut °", 0, 360, x, y, w, h) + dy;
+  y = slider("machine.thomas.elevationDeg", "Blick: Höhe °", -90, 90, x, y, w, h) + dy;
+  y = slider("machine.thomas.rollDeg", "Blick: Rollen °", 0, 360, x, y, w, h) + dy;
+  y = slider("machine.thomas.spinRpm", "Blick dreht (RPM)", -1, 1, x, y, w, h) + dy;
+  y = slider("machine.thomas.scale", "Maßstab", 10, 150, x, y, w, h) + dy;
+  y = max(y, yMaurer);
   y = max(y, yEpi);
   // Lage der Mechanik zur Drehmitte (beim Harmonographen übernimmt das die Basis)
-  buildMode = Generator.SPIROGRAPH + "," + Generator.EPICYCLES + "," + Generator.MAURER;
+  buildMode = Generator.SPIROGRAPH + "," + Generator.EPICYCLES + "," + Generator.MAURER + "," + Generator.THOMAS;
   y = slider("machine.table.offsetX", "Tisch-Versatz X", -300, 300, x, y, w, h) + dy;
   y = slider("machine.table.offsetY", "Tisch-Versatz Y", -300, 300, x, y, w, h) + dy;
   yMax = max(yMax, y);
@@ -597,7 +630,7 @@ void buildUI() {
   list("lstFavorite", "Favoriten (" + favs.files().size() + ")", favoriteLabels(), 10, 62, 185);
   list("lstMode", "Modus", Arrays.asList(MODE_LABELS), x, modeY, w);
   list("lstVariant", "Farbvariante", Arrays.asList(VARIANT_LABELS), x, variantY, w);
-  ((ScrollableList) cp5.getController("lstMode")).setHeight(100);
+  ((ScrollableList) cp5.getController("lstMode")).setHeight(118);
 
   updatingUI = false;
 }

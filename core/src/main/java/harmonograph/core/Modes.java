@@ -7,13 +7,15 @@ package harmonograph.core;
  * dieselben Standardwerte und dieselbe Auslegung benutzen.
  *
  * Schema (machine):
- *   "mode": "harmonograph" (Standard, Feld darf fehlen) | "spirograph" | "epicycles" | "maurer"
+ *   "mode": "harmonograph" (Standard, Feld darf fehlen) | "spirograph" | "epicycles" | "maurer" | "thomas"
  *   alle Modi: canvasRotationRpm (Drehtisch, fehlt = 0)
- *   spirograph/epicycles/maurer zusätzlich: table{ offsetX, offsetY } (Mechanik neben der Drehmitte, fehlt = 0)
+ *   alle außer harmonograph zusätzlich: table{ offsetX, offsetY } (Mechanik neben der Drehmitte, fehlt = 0)
  *   harmonograph: canvasRotationRpm, base{...}, leftHand{...}, rightHand{...}
  *   spirograph:   spirograph{ ringTeeth, penDistance, wheels: [ { teeth, type: "hypo"|"epi", speedRpm }, ... ] }
  *                 (älteres Format mit einem Rad: type, wheelTeeth, speedRpm direkt im Abschnitt)
  *   epicycles:    epicycles{ circles: [ { radius, rpm, phaseDeg }, ... ] }
+ *   thomas:       thomas{ b, start{ x, y, z }, skip (Vorlauf τ, ungezeichnet), duration (Zeiteinheiten τ), scale, speed (τ pro Minute),
+ *                 azimuthDeg, elevationDeg, rollDeg, spinRpm }
  *   maurer:       maurer{ n, d (Grad je Schritt), radius, speedRpm (Durchläufe pro Minute), showRose (true/false) }
  */
 public final class Modes {
@@ -36,6 +38,8 @@ public final class Modes {
   /** Nur Schutz vor unsinnigen Dateien; in der Oberfläche ist die Anzahl frei. */
   public static final int EPI_MAX_CIRCLES = 256;
   public static final int SPIRO_MAX_WHEELS = 64;
+  public static final double THOMAS_B = 0.18, THOMAS_DURATION = 2000, THOMAS_SCALE = 60, THOMAS_SPEED = 100,
+    THOMAS_AZ = 45, THOMAS_EL = 35.26438968, THOMAS_X0 = 0.1, THOMAS_Y0 = 0, THOMAS_Z0 = -0.1, THOMAS_SKIP = 50;
   public static final double MAURER_N = 6, MAURER_D = 71, MAURER_RADIUS = 300, MAURER_RPM = 1;
 
   public static String mode(Reader m) {
@@ -48,7 +52,7 @@ public final class Modes {
     String mode = mode(m);
     if (mode.equals(Generator.HARMONOGRAPH)) return machine(m);
     Generator g = mode.equals(Generator.SPIROGRAPH) ? spirograph(m)
-      : mode.equals(Generator.MAURER) ? maurer(m) : epicycles(m);
+      : mode.equals(Generator.MAURER) ? maurer(m) : mode.equals(Generator.THOMAS) ? thomas(m) : epicycles(m);
     g.canvasRpm = m.num("canvasRotationRpm", 0);
     g.tableOffsetX = m.num("table.offsetX", 0);
     g.tableOffsetY = m.num("table.offsetY", 0);
@@ -110,5 +114,14 @@ public final class Modes {
   public static Maurer maurer(Reader m) {
     return new Maurer(m.num("maurer.n", MAURER_N), m.num("maurer.d", MAURER_D), m.num("maurer.radius", MAURER_RADIUS),
       m.num("maurer.speedRpm", MAURER_RPM), m.bool("maurer.showRose", false));
+  }
+
+  public static Thomas thomas(Reader m) {
+    return new Thomas(m.num("thomas.b", THOMAS_B),
+      m.num("thomas.start.x", THOMAS_X0), m.num("thomas.start.y", THOMAS_Y0), m.num("thomas.start.z", THOMAS_Z0),
+      m.num("thomas.skip", THOMAS_SKIP),
+      m.num("thomas.duration", THOMAS_DURATION), m.num("thomas.scale", THOMAS_SCALE), m.num("thomas.speed", THOMAS_SPEED),
+      m.num("thomas.azimuthDeg", THOMAS_AZ), m.num("thomas.elevationDeg", THOMAS_EL),
+      m.num("thomas.rollDeg", 0), m.num("thomas.spinRpm", 0));
   }
 }

@@ -1,7 +1,7 @@
 package harmonograph.core;
 
 /**
- * Prüft Spirograph, Epizykel und Maurer-Rose gegen die geschlossenen Formeln der
+ * Prüft Spirograph, Epizykel, Maurer-Rose und Thomas-Attraktor gegen die geschlossenen Formeln der
  * Hypo- und Epitrochoide sowie die berechnete Periode.
  * Aufruf: ModesTest (Exit-Code 1 bei Fehler)
  */
@@ -116,6 +116,26 @@ public class ModesTest {
     Maurer tb = new Maurer(6, 71, 300, 0.5, false);
     tb.canvasRpm = 0.25;
     expect("Maurer mit Drehtisch: Periode", tb.period(5000), 4, 1e-9);
+
+    // Thomas-Attraktor: Periode = Länge / Tempo, Diagonale x=y=z bleibt erhalten,
+    // RK4 gegen feinere Schritte, Blick entlang der Diagonale zeigt sie als Punkt
+    Thomas th = new Thomas(0.19, 0.1, 0, -0.1, 2000, 60, 100, 45, 35.26438968, 0, 0);
+    expect("Thomas Periode", th.period(5000), 20, 1e-12);
+    Thomas diag = new Thomas(0.19, 0.7, 0.7, 0.7, 50, 60, 1, Modes.THOMAS_AZ, Modes.THOMAS_EL, 0, 0);
+    double[] p3 = new double[3];
+    diag.point3(37.3, p3);
+    expect("Thomas Diagonale y", p3[1], p3[0], 1e-12);
+    expect("Thomas Diagonale z", p3[2], p3[0], 1e-12);
+    double xs = 0.7; // dx/dτ = sin x - b x, mit sehr kleinen Schritten
+    for (int i = 0; i < 373000; i++) xs += 1e-4 * (Math.sin(xs) - 0.19 * xs);
+    expect("Thomas RK4", p3[0], xs, 1e-4);
+    double[] q2 = new double[2];
+    diag.penOnCanvas(37.3, q2);
+    expect("Thomas Blick entlang Diagonale", Math.hypot(q2[0], q2[1]), 0, 1e-6); // Mitte liegt ebenfalls auf der Diagonale
+    Thomas a1 = new Thomas(0.2, 1, 0, 0, 30, 60, 1, 10, 20, 30, 0), a2 = new Thomas(0.2, 1, 0, 0, 30, 60, 1, 10, 20, 30, 0);
+    double[] r1 = new double[2], r2 = new double[2];
+    a1.penOnCanvas(29.99, r1); a2.penOnCanvas(29.99, r2);
+    expect("Thomas reproduzierbar", r1[0], r2[0], 0);
 
     System.out.println(fail == 0 ? "Modi: alle Prüfungen bestanden" : "Modi: " + fail + " Fehler");
     if (fail > 0) System.exit(1);

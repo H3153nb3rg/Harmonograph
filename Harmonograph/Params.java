@@ -123,6 +123,14 @@ public class Params {
         JSONObject k = c.getJSONObject(i);
         def(k, "radius", 0); def(k, "rpm", 0); def(k, "phaseDeg", 0);
       }
+    } else if (mode.equals(Generator.THOMAS)) {
+      JSONObject r = obj(m, "thomas");
+      def(r, "b", Modes.THOMAS_B);
+      JSONObject st = obj(r, "start");
+      def(st, "x", Modes.THOMAS_X0); def(st, "y", Modes.THOMAS_Y0); def(st, "z", Modes.THOMAS_Z0);
+      def(r, "skip", Modes.THOMAS_SKIP); def(r, "duration", Modes.THOMAS_DURATION); def(r, "scale", Modes.THOMAS_SCALE); def(r, "speed", Modes.THOMAS_SPEED);
+      def(r, "azimuthDeg", Modes.THOMAS_AZ); def(r, "elevationDeg", Modes.THOMAS_EL);
+      def(r, "rollDeg", 0); def(r, "spinRpm", 0);
     } else if (mode.equals(Generator.MAURER)) {
       JSONObject r = obj(m, "maurer");
       def(r, "n", Modes.MAURER_N); def(r, "d", Modes.MAURER_D); def(r, "radius", Modes.MAURER_RADIUS);
