@@ -9,7 +9,8 @@ import harmonograph.core.*;
  * Simulierte Zeichenmaschine mit zwei Armen und drehender Zeichenfläche
  * (Prinzip von htmlspirograph.com), mit Farbpaletten, 16-Bit-PNG mit 360 dpi,
  * SVG, MP4 des Zeichenvorgangs und eingebetteten Parametern.
- * Weitere Modi: Spirograph (Hypo-/Epitrochoide) und Epizykel (Fourier-Kreise).
+ * Weitere Modi: Spirograph (Hypo-/Epitrochoide), Epizykel (Fourier-Kreise) und
+ * Maurer-Rose (Punkte einer Rose r = sin(n·θ) im Winkelabstand d, gerade verbunden).
  *
  * Benötigte Bibliotheken (Sketch > Bibliothek importieren > Bibliotheken verwalten):
  *   - ControlP5
@@ -61,7 +62,7 @@ int epiSel = 0;           // Epizykel: gerade bearbeiteter Kreis (0-basiert)
 int spiroSel = 0;         // Spirograph: gerade bearbeitetes Rad (0-basiert)
 // Maschinenwerte der zuletzt benutzten anderen Modi, damit ein Wechsel hin und zurück nichts verliert
 final HashMap<String, JSONObject> machineStash = new HashMap<String, JSONObject>();
-final String[] MODE_LABELS = { "Harmonograph", "Spirograph", "Epizykel" };
+final String[] MODE_LABELS = { "Harmonograph", "Spirograph", "Epizykel", "Maurer-Rose" };
 // Anzeige zu Palette.VARIANTS
 final String[] VARIANT_LABELS = { "Original", "Heller", "Dunkler", "Pastell", "Analog (+30°)", "Komplementär", "Triadisch (+120°)" };
 
@@ -156,6 +157,7 @@ void drawMachine(PGraphics pg, Drawing d, Generator gen, double t, float scaleFa
   if (gen instanceof Machine) drawArms(pg, d, (Machine) gen, t, scaleFactor);
   else if (gen instanceof Spirograph) drawGears(pg, d, (Spirograph) gen, t, scaleFactor);
   else if (gen instanceof Epicycles) drawCircles(pg, d, (Epicycles) gen, t, scaleFactor);
+  else if (gen instanceof Maurer) drawRose(pg, d, (Maurer) gen, t, scaleFactor);
   pg.popMatrix();
   pg.popStyle();
 }
@@ -217,6 +219,23 @@ void drawCircles(PGraphics pg, Drawing d, Epicycles e, double t, float scaleFact
     pg.stroke(120, 200, 255, 200);
     pg.line(A[0], A[1], B[0], B[1]);
   }
+  penDot(pg, mp(d, q, 0), scaleFactor);
+}
+
+/** Maurer-Rose: die Rose r = sin(n·θ) als feine Linie, dazu der Stift. */
+void drawRose(PGraphics pg, Drawing d, Maurer m, double t, float scaleFactor) {
+  double[] q = new double[2], r = new double[2];
+  m.penOnCanvas(t, q);
+  tableCenter(pg, d, m, scaleFactor);
+  pg.stroke(255, 255, 255, 90);
+  pg.beginShape();
+  int seg = 720 * (int) Math.max(1, Math.min(20, Math.round(m.rosePeriod / Math.PI)));
+  for (int i = 0; i <= seg; i++) {
+    m.rosePoint(m.rosePeriod * i / seg, r);
+    float[] P = onCanvas(d, m, r[0], r[1], t);
+    pg.vertex(P[0], P[1]);
+  }
+  pg.endShape();
   penDot(pg, mp(d, q, 0), scaleFactor);
 }
 
@@ -513,8 +532,20 @@ void buildUI() {
   controlMode.put("epiList", Generator.EPICYCLES);
   y += 16;
   y = max(y, ySpiro);
+  int yEpi = y;
+
+  y = y0;
+  buildMode = Generator.MAURER;
+  y = intSlider("machine.maurer.n", "Blätter n (Rose sin(n·θ))", 1, 20, x, y, w, h) + dy;
+  y = intSlider("machine.maurer.d", "Winkelschritt d (°)", 1, 359, x, y, w, h) + dy;
+  y = slider("machine.maurer.speedRpm", "Tempo (Durchläufe/min)", -5, 5, x, y, w, h) + dy;
+  y = toggleRow(new String[] { "machine.maurer.showRose" }, new String[] { "Rose mitzeichnen" }, x, y) + 4;
+  cp5.addTextlabel("maurerInfo").setPosition(x - 4, y).setColorValue(color(170)).setText("");
+  controlMode.put("maurerInfo", Generator.MAURER);
+  y += 16;
+  y = max(y, yEpi);
   // Lage der Mechanik zur Drehmitte (beim Harmonographen übernimmt das die Basis)
-  buildMode = Generator.SPIROGRAPH + "," + Generator.EPICYCLES;
+  buildMode = Generator.SPIROGRAPH + "," + Generator.EPICYCLES + "," + Generator.MAURER;
   y = slider("machine.table.offsetX", "Tisch-Versatz X", -300, 300, x, y, w, h) + dy;
   y = slider("machine.table.offsetY", "Tisch-Versatz Y", -300, 300, x, y, w, h) + dy;
   yMax = max(yMax, y);
@@ -566,7 +597,7 @@ void buildUI() {
   list("lstFavorite", "Favoriten (" + favs.files().size() + ")", favoriteLabels(), 10, 62, 185);
   list("lstMode", "Modus", Arrays.asList(MODE_LABELS), x, modeY, w);
   list("lstVariant", "Farbvariante", Arrays.asList(VARIANT_LABELS), x, variantY, w);
-  ((ScrollableList) cp5.getController("lstMode")).setHeight(80);
+  ((ScrollableList) cp5.getController("lstMode")).setHeight(100);
 
   updatingUI = false;
 }
@@ -798,6 +829,11 @@ void syncUI() {
     if (to < c.size()) sb.append("  …");
     ((Textlabel) cp5.getController("epiList")).setText("Frequenzen: " + sb);
   }
+  if (mode.equals(Generator.MAURER)) {
+    Generator gm = CoreJson.generator(params.machine());
+    if (gm instanceof Maurer) ((Textlabel) cp5.getController("maurerInfo"))
+      .setText(((Maurer) gm).steps + " Linien bis die Figur sich schließt");
+  }
   updateModeVisibility();
   updatingUI = false;
 }
@@ -808,6 +844,7 @@ boolean toggleState(String path, Palette pal) {
   if (path.equals("ui.favorite")) return favs.contains(params, pal);
   if (path.equals("export.background")) return !params.blackBackground();
   if (path.equals("pen.palette.mirror")) return pal.mirror;
+  if (path.equals("machine.maurer.showRose")) return params.machine().getJSONObject("maurer").getBoolean("showRose", false);
   if (path.equals("ui.spiro.epi")) return "epi".equals(spiroWheels().getJSONObject(spiroSel).getString("type", "hypo"));
   String[] k = path.split("\\.");
   return params.json.getJSONObject(k[0]).getBoolean(k[1], false);
@@ -834,6 +871,7 @@ void controlEvent(ControlEvent ev) {
       return;
     }
     params.set(path, v);
+    if (path.startsWith("machine.maurer.")) syncUI(); // Linienzahl anzeigen
     if (!path.startsWith("export.") && !path.startsWith("video.") && !path.equals("render.acceleration")) markDirty();
     return;
   }
@@ -845,6 +883,7 @@ void controlEvent(ControlEvent ev) {
     else if (path.equals("ui.favorite")) setFavorite(on);
     else if (path.equals("export.background")) { params.export().setString("background", on ? "white" : "black"); markDirty(); }
     else if (path.equals("pen.palette.mirror")) { params.pen().getJSONObject("palette").setBoolean("mirror", on); markDirty(); }
+    else if (path.equals("machine.maurer.showRose")) { params.machine().getJSONObject("maurer").setBoolean("showRose", on); markDirty(); }
     else if (path.equals("ui.spiro.epi")) { spiroWheels().getJSONObject(spiroSel).setString("type", on ? "epi" : "hypo"); syncUI(); markDirty(); }
     else {
       String[] k = path.split("\\.");

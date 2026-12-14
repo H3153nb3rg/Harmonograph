@@ -9,7 +9,7 @@ import processing.data.JSONObject;
 public final class CoreJson {
   private CoreJson() {}
 
-  /** Kurvenerzeuger für den Modus in machine.mode (Harmonograph, Spirograph, Epizykel). */
+  /** Kurvenerzeuger für den Modus in machine.mode (Harmonograph, Spirograph, Epizykel, Maurer-Rose). */
   public static Generator generator(JSONObject machine) {
     return Modes.generator(reader(machine));
   }
@@ -38,6 +38,11 @@ public final class CoreJson {
       public int size(String path) {
         Object v = resolve(root, path);
         return v instanceof JSONArray ? ((JSONArray) v).size() : 0;
+      }
+      public boolean bool(String path, boolean def) {
+        Object v = resolve(root, path);
+        if (v instanceof Boolean) return (Boolean) v;
+        return v instanceof Number ? ((Number) v).doubleValue() != 0 : def;
       }
     };
   }

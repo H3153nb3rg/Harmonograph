@@ -9,7 +9,8 @@ import processing.data.JSONObject;
  *
  * Harmonograph: portiert aus htmlspirograph.com (randomizer(3), Knopf "D"),
  * Werte und Wahrscheinlichkeiten wie im Original.
- * Spirograph und Epizykel: eigene Regeln, siehe spirograph() und epicycles().
+ * Spirograph, Epizykel und Maurer-Rose: eigene Regeln, siehe spirograph(),
+ * epicycles() und maurer().
  */
 public class Randomizer {
   /** Zufallsmaschine für den aktiven Modus. */
@@ -17,6 +18,7 @@ public class Randomizer {
     String mode = base.mode();
     if (mode.equals(Generator.SPIROGRAPH)) return spirograph(base, rnd);
     if (mode.equals(Generator.EPICYCLES)) return epicycles(base, rnd);
+    if (mode.equals(Generator.MAURER)) return maurer(base, rnd);
     return variantD(base, rnd);
   }
 
@@ -101,7 +103,30 @@ public class Randomizer {
   }
 
   /**
-   * Drehtisch für Spirograph und Epizykel: mit 40 % dreht der Tisch mit ±1/n RPM
+   * Maurer-Rose: n = 2..9, Winkelschritt d = 2..179° so gewählt, dass die Figur
+   * mindestens 60 Linien hat (sonst bleibt sie ein schlichtes Vieleck) und d
+   * Mit 30 % wird die Rose mitgezeichnet, der Drehtisch wie bei den anderen Modi.
+   */
+  public static Params maurer(Params base, Random rnd) {
+    Params p = base.copy();
+    int n, d, tries = 0;
+    do {
+      n = 2 + rnd.nextInt(8);
+      d = 2 + rnd.nextInt(178);
+    } while (new Maurer(n, d, 300, 1, false).steps < 60 && ++tries < 100);
+    JSONObject r = new JSONObject();
+    r.setInt("n", n);
+    r.setInt("d", d);
+    r.setDouble("radius", Modes.MAURER_RADIUS);
+    r.setDouble("speedRpm", Modes.MAURER_RPM);
+    r.setBoolean("showRose", rnd.nextDouble() < 0.3);
+    p.machine().setJSONObject("maurer", r);
+    randomTable(p, rnd, Modes.MAURER_RADIUS);
+    return finish(p, "maurer");
+  }
+
+  /**
+   * Drehtisch für Spirograph, Epizykel und Maurer-Rose: mit 40 % dreht der Tisch mit ±1/n RPM
    * (n = 2..12, die Periode bleibt endlich), mit 30 % steht die Mechanik dazu
    * bis zu 40 % ihrer Reichweite neben der Drehmitte. Sonst steht der Tisch still.
    */

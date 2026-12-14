@@ -123,6 +123,11 @@ public class Params {
         JSONObject k = c.getJSONObject(i);
         def(k, "radius", 0); def(k, "rpm", 0); def(k, "phaseDeg", 0);
       }
+    } else if (mode.equals(Generator.MAURER)) {
+      JSONObject r = obj(m, "maurer");
+      def(r, "n", Modes.MAURER_N); def(r, "d", Modes.MAURER_D); def(r, "radius", Modes.MAURER_RADIUS);
+      def(r, "speedRpm", Modes.MAURER_RPM);
+      if (!r.hasKey("showRose")) r.setBoolean("showRose", false);
     } else {
       def(m, "canvasRotationRpm", 0.5);
       JSONObject b = obj(m, "base");

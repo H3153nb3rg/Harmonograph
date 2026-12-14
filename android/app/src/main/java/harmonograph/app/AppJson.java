@@ -115,6 +115,11 @@ final class AppJson {
         if (k == null) continue;
         def(k, "radius", 0); def(k, "rpm", 0); def(k, "phaseDeg", 0);
       }
+    } else if (mode.equals(Generator.MAURER)) {
+      JSONObject r = obj(m, "maurer");
+      def(r, "n", Modes.MAURER_N); def(r, "d", Modes.MAURER_D); def(r, "radius", Modes.MAURER_RADIUS);
+      def(r, "speedRpm", Modes.MAURER_RPM);
+      if (!r.has("showRose")) put(r, "showRose", false);
     } else {
       def(m, "canvasRotationRpm", 0.5);
       JSONObject b = obj(m, "base");
@@ -149,6 +154,11 @@ final class AppJson {
       @Override public int size(String path) {
         Object v = resolve(root, path);
         return v instanceof JSONArray ? ((JSONArray) v).length() : 0;
+      }
+      @Override public boolean bool(String path, boolean def) {
+        Object v = resolve(root, path);
+        if (v instanceof Boolean) return (Boolean) v;
+        return v instanceof Number ? ((Number) v).doubleValue() != 0 : def;
       }
     };
   }

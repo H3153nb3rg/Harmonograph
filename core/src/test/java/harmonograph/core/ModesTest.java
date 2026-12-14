@@ -1,7 +1,7 @@
 package harmonograph.core;
 
 /**
- * Prüft Spirograph und Epizykel gegen die geschlossenen Formeln der
+ * Prüft Spirograph, Epizykel und Maurer-Rose gegen die geschlossenen Formeln der
  * Hypo- und Epitrochoide sowie die berechnete Periode.
  * Aufruf: ModesTest (Exit-Code 1 bei Fehler)
  */
@@ -96,6 +96,27 @@ public class ModesTest {
         expect("komplementär x2 Kanal", (got >> sh) & 255, (want >> sh) & 255, 0.03); // Rundung und Gamut
     }
 
+    // Maurer-Rose: Linienzahl bis zum Schließen, Eckpunkte auf der Rose, Ecken exakt getroffen
+    maurer(6, 71, 360);   // n gerade: Periode 360°, ggT(71,360)=1
+    maurer(2, 39, 120);   // 360/ggT(39,360)
+    maurer(5, 97, 180);   // n ungerade: Periode 180°
+    maurer(4, 120, 3);    // nur ein Dreieck
+    Maurer withRose = new Maurer(6, 71, 300, 1, true);
+    expect("Rose: Periode", withRose.period(5000), 1, 1e-12);
+    if (!(withRose.lineShare() < 1)) { fail++; System.out.println("FEHLER: Rose ohne Anteil"); }
+    double[] rq = new double[2];
+    withRose.penOnCanvas(withRose.lineShare() + (1 - withRose.lineShare()) * 0.25, rq);
+    double rth = Math.atan2(rq[1], rq[0]);
+    expect("Rose: Punkt auf der Rose", Math.hypot(rq[0], rq[1]), Math.abs(300 * Math.sin(6 * rth)), 1e-6);
+    Maurer back = new Maurer(6, 71, 300, -1, false), fwd = new Maurer(6, 71, 300, 1, false);
+    double[] bq = new double[2], fq = new double[2];
+    back.penOnCanvas(0.3, bq); fwd.penOnCanvas(0.7, fq);
+    expect("rückwärts x", bq[0], fq[0], 1e-9);
+    expect("rückwärts y", bq[1], fq[1], 1e-9);
+    Maurer tb = new Maurer(6, 71, 300, 0.5, false);
+    tb.canvasRpm = 0.25;
+    expect("Maurer mit Drehtisch: Periode", tb.period(5000), 4, 1e-9);
+
     System.out.println(fail == 0 ? "Modi: alle Prüfungen bestanden" : "Modi: " + fail + " Fehler");
     if (fail > 0) System.exit(1);
   }
@@ -125,5 +146,31 @@ public class ModesTest {
       fail++;
       System.out.println("FEHLER " + what + ": " + got + " statt " + want);
     }
+  }
+
+  /** Maurer-Rose: Linienzahl, alle Ecken auf der Rose und vom PathTracer genau getroffen. */
+  static void maurer(double n, double d, int steps) {
+    Maurer m = new Maurer(n, d, 300, 1, false);
+    expect("Maurer " + n + "/" + d + " Linien", m.steps, steps, 0);
+    for (int k = 0; k <= m.steps; k++) {
+      double th = Math.toRadians(k * d), r = 300 * Math.sin(n * th);
+      expect("Maurer Ecke x", m.vertexX(k), r * Math.cos(th), 1e-9);
+      expect("Maurer Ecke y", m.vertexY(k), r * Math.sin(th), 1e-9);
+    }
+    expect("Maurer geschlossen", Math.hypot(m.vertexX(m.steps) - m.vertexX(0), m.vertexY(m.steps) - m.vertexY(0)), 0, 1e-6);
+    Analysis a = Analysis.of(m, 5000);
+    expect("Maurer Periode", a.period, 1, 1e-12);
+    PathTracer pt = new PathTracer(m, a.period, 1.0);
+    java.util.HashSet<Long> hit = new java.util.HashSet<Long>();
+    double len = 0;
+    while (pt.next()) {
+      len = pt.len;
+      for (int k = 0; k <= m.steps; k++)
+        if (Math.abs(pt.x - m.vertexX(k)) < 1e-6 && Math.abs(pt.y - m.vertexY(k)) < 1e-6) hit.add((long) k);
+    }
+    if (hit.size() < m.steps) { fail++; System.out.println("FEHLER Maurer: nur " + hit.size() + " Ecken getroffen"); }
+    double lines = 0;
+    for (int k = 1; k <= m.steps; k++) lines += Math.hypot(m.vertexX(k) - m.vertexX(k - 1), m.vertexY(k) - m.vertexY(k - 1));
+    expect("Maurer Länge", len, lines, 1e-6);
   }
 }

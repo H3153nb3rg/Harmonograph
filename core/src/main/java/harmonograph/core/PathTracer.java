@@ -53,6 +53,8 @@ public class PathTracer {
     while (true) {
       if (t >= T) { done = true; return false; }
       double tn = Math.min(t + step, T);
+      double nb = m.nextBreak(t); // Ecke (Maurer-Rose) genau treffen
+      if (nb > t && nb < tn) tn = nb;
       boolean valid = m.penOnCanvas(tn, q);
       if (!valid) {
         // mechanisch unmögliche Stellung: Stift abheben, weiterlaufen

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0",
+  "type": "harmonograph-preset",
+  "name": "drehtisch-maurer-n2-d29",
+  "source": {
+    "generator": "handmade"
+  },
+  "machine": {
+    "mode": "maurer",
+    "canvasRotationRpm": -0.125,
+    "table": {
+      "offsetX": 60,
+      "offsetY": 0
+    },
+    "maurer": {
+      "n": 2,
+      "d": 29,
+      "radius": 300,
+      "speedRpm": 1,
+      "showRose": false
+    }
+  },
+  "pen": {
+    "style": "colored",
+    "palette": {
+      "ref": "sunset"
+    },
+    "strokeWidthRel": 0.0008,
+    "alpha": 0.5
+  },
+  "render": {
+    "live": false,
+    "acceleration": 500,
+    "cutOutsidePixels": false
+  },
+  "export": {
+    "sizeCm": 42,
+    "dpi": 360,
+    "bitDepth": 16,
+    "colorSpace": "sRGB",
+    "background": "black",
+    "marginRel": 0.05
+  },
+  "video": {
+    "sizePx": 1080,
+    "fps": 30,
+    "durationSec": 30,
+    "holdSec": 3,
+    "showMachine": true
+  }
+}

@@ -7,13 +7,14 @@ package harmonograph.core;
  * dieselben Standardwerte und dieselbe Auslegung benutzen.
  *
  * Schema (machine):
- *   "mode": "harmonograph" (Standard, Feld darf fehlen) | "spirograph" | "epicycles"
+ *   "mode": "harmonograph" (Standard, Feld darf fehlen) | "spirograph" | "epicycles" | "maurer"
  *   alle Modi: canvasRotationRpm (Drehtisch, fehlt = 0)
- *   spirograph/epicycles zusätzlich: table{ offsetX, offsetY } (Mechanik neben der Drehmitte, fehlt = 0)
+ *   spirograph/epicycles/maurer zusätzlich: table{ offsetX, offsetY } (Mechanik neben der Drehmitte, fehlt = 0)
  *   harmonograph: canvasRotationRpm, base{...}, leftHand{...}, rightHand{...}
  *   spirograph:   spirograph{ ringTeeth, penDistance, wheels: [ { teeth, type: "hypo"|"epi", speedRpm }, ... ] }
  *                 (älteres Format mit einem Rad: type, wheelTeeth, speedRpm direkt im Abschnitt)
  *   epicycles:    epicycles{ circles: [ { radius, rpm, phaseDeg }, ... ] }
+ *   maurer:       maurer{ n, d (Grad je Schritt), radius, speedRpm (Durchläufe pro Minute), showRose (true/false) }
  */
 public final class Modes {
   private Modes() {}
@@ -24,6 +25,8 @@ public final class Modes {
     String str(String path, String def);
     /** Länge des Arrays unter path, 0 wenn es fehlt. */
     int size(String path);
+    /** Wahrheitswert; Zahlen ungleich 0 gelten als wahr. */
+    default boolean bool(String path, boolean def) { return num(path, def ? 1 : 0) != 0; }
   }
 
   // Standardwerte neuer Modi (auch für die Ergänzung fehlender Felder)
@@ -33,6 +36,7 @@ public final class Modes {
   /** Nur Schutz vor unsinnigen Dateien; in der Oberfläche ist die Anzahl frei. */
   public static final int EPI_MAX_CIRCLES = 256;
   public static final int SPIRO_MAX_WHEELS = 64;
+  public static final double MAURER_N = 6, MAURER_D = 71, MAURER_RADIUS = 300, MAURER_RPM = 1;
 
   public static String mode(Reader m) {
     String s = m.str("mode", Generator.HARMONOGRAPH);
@@ -43,7 +47,8 @@ public final class Modes {
   public static Generator generator(Reader m) {
     String mode = mode(m);
     if (mode.equals(Generator.HARMONOGRAPH)) return machine(m);
-    Generator g = mode.equals(Generator.SPIROGRAPH) ? spirograph(m) : epicycles(m);
+    Generator g = mode.equals(Generator.SPIROGRAPH) ? spirograph(m)
+      : mode.equals(Generator.MAURER) ? maurer(m) : epicycles(m);
     g.canvasRpm = m.num("canvasRotationRpm", 0);
     g.tableOffsetX = m.num("table.offsetX", 0);
     g.tableOffsetY = m.num("table.offsetY", 0);
@@ -100,5 +105,10 @@ public final class Modes {
       ph[k] = Math.toRadians(m.num(p + "phaseDeg", 0));
     }
     return new Epicycles(r, f, ph);
+  }
+
+  public static Maurer maurer(Reader m) {
+    return new Maurer(m.num("maurer.n", MAURER_N), m.num("maurer.d", MAURER_D), m.num("maurer.radius", MAURER_RADIUS),
+      m.num("maurer.speedRpm", MAURER_RPM), m.bool("maurer.showRose", false));
   }
 }
