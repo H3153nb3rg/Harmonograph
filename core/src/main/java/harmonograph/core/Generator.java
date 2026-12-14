@@ -3,7 +3,7 @@ package harmonograph.core;
 /**
  * Gemeinsame Schnittstelle aller Kurvenerzeuger (Modi): Harmonograph
  * ({@link Machine}), Epizykel ({@link Epicycles}), Spirograph
- * ({@link Spirograph}) und Maurer-Rose ({@link Maurer}). PathTracer, Analysis, Vorschau, PNG, SVG und Video
+ * ({@link Spirograph}), Maurer-Rose ({@link Maurer}) und Thomas-Attraktor ({@link Thomas}). PathTracer, Analysis, Vorschau, PNG, SVG und Video
  * arbeiten nur mit dieser Schnittstelle.
  *
  * Koordinaten wie im Harmonographen: Ursprung = Drehmitte der Zeichenfläche,
@@ -12,8 +12,8 @@ package harmonograph.core;
 public abstract class Generator {
   /** Modusnamen im Parameter-JSON (machine.mode); fehlt das Feld, gilt "harmonograph". */
   public static final String HARMONOGRAPH = "harmonograph", SPIROGRAPH = "spirograph", EPICYCLES = "epicycles",
-    MAURER = "maurer";
-  public static final String[] MODES = { HARMONOGRAPH, SPIROGRAPH, EPICYCLES, MAURER };
+    MAURER = "maurer", THOMAS = "thomas";
+  public static final String[] MODES = { HARMONOGRAPH, SPIROGRAPH, EPICYCLES, MAURER, THOMAS };
 
   /**
    * Drehtisch (Rotary): Die Zeichenfläche dreht mit canvasRpm um ihre Mitte,

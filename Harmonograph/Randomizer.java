@@ -9,8 +9,8 @@ import processing.data.JSONObject;
  *
  * Harmonograph: portiert aus htmlspirograph.com (randomizer(3), Knopf "D"),
  * Werte und Wahrscheinlichkeiten wie im Original.
- * Spirograph, Epizykel und Maurer-Rose: eigene Regeln, siehe spirograph(),
- * epicycles() und maurer().
+ * Spirograph, Epizykel, Maurer-Rose und Thomas-Attraktor: eigene Regeln,
+ * siehe spirograph(), epicycles(), maurer() und thomas().
  */
 public class Randomizer {
   /** Zufallsmaschine für den aktiven Modus. */
@@ -19,6 +19,7 @@ public class Randomizer {
     if (mode.equals(Generator.SPIROGRAPH)) return spirograph(base, rnd);
     if (mode.equals(Generator.EPICYCLES)) return epicycles(base, rnd);
     if (mode.equals(Generator.MAURER)) return maurer(base, rnd);
+    if (mode.equals(Generator.THOMAS)) return thomas(base, rnd);
     return variantD(base, rnd);
   }
 
@@ -123,6 +124,36 @@ public class Randomizer {
     p.machine().setJSONObject("maurer", r);
     randomTable(p, rnd, Modes.MAURER_RADIUS);
     return finish(p, "maurer");
+  }
+
+  /**
+   * Thomas-Attraktor: b im chaotischen Bereich 0,10 bis 0,21, Länge 1000 bis
+   * 4000, zufälliger Startpunkt nahe dem Ursprung. Mit 40 % der Blick entlang
+   * der Raumdiagonale (dreizählige Symmetrie), sonst ein beliebiger Blick.
+   * Mit 15 % dreht sich der Blick langsam beim Zeichnen.
+   */
+  public static Params thomas(Params base, Random rnd) {
+    Params p = base.copy();
+    JSONObject r = new JSONObject();
+    r.setDouble("b", Math.round((0.10 + rnd.nextDouble() * 0.11) * 1000) / 1000.0);
+    JSONObject st = new JSONObject();
+    st.setDouble("x", Math.round((rnd.nextDouble() - 0.5) * 200) / 100.0);
+    st.setDouble("y", Math.round((rnd.nextDouble() - 0.5) * 200) / 100.0);
+    st.setDouble("z", Math.round((rnd.nextDouble() - 0.5) * 200) / 100.0);
+    r.setJSONObject("start", st);
+    r.setDouble("skip", Modes.THOMAS_SKIP);
+    r.setDouble("duration", 1000 + 500 * rnd.nextInt(7));
+    r.setDouble("scale", Modes.THOMAS_SCALE);
+    r.setDouble("speed", Modes.THOMAS_SPEED);
+    boolean diag = rnd.nextDouble() < 0.4;
+    r.setDouble("azimuthDeg", diag ? Modes.THOMAS_AZ : rnd.nextInt(360));
+    r.setDouble("elevationDeg", diag ? Modes.THOMAS_EL : rnd.nextInt(121) - 60);
+    r.setDouble("rollDeg", rnd.nextInt(360));
+    r.setDouble("spinRpm", rnd.nextDouble() < 0.15 ? sign(rnd) * 0.02 : 0);
+    p.machine().setJSONObject("thomas", r);
+    p.machine().remove("canvasRotationRpm");
+    p.machine().remove("table");
+    return finish(p, "thomas");
   }
 
   /**
