@@ -4,11 +4,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
- * Eigener SVG-Writer (Konzept 6.2): Einheiten in mm, Kurve in Gruppen gleicher
- * Farbe zerlegt (256 Stufen), je Farbe ein &lt;path&gt;, vereinfacht mit
- * Douglas-Peucker. Parameter-JSON steht in &lt;metadata&gt;.
- * Mit export.svgMono entsteht ein einziger schwarzer, deckender Pfad auf weißem
- * Grund (z. B. für Plotter), Palette, Hintergrund und Mischmodus werden ignoriert.
+ * Own SVG writer (concept 6.2): units in mm, the curve split into groups of
+ * equal colour (256 levels), one &lt;path&gt; per colour, simplified with
+ * Douglas-Peucker. The parameter JSON is in &lt;metadata&gt;.
+ * With export.svgMono a single black, opaque path on white is written
+ * (e.g. for plotters); palette, background and blend mode are ignored.
  */
 public class SvgWriter {
   public static final String NS = "https://github.com/H3153nb3rg/Harmonograph";
@@ -30,7 +30,7 @@ public class SvgWriter {
     long n = 0;
     double lastX = 0, lastY = 0;
     while (pt.next()) {
-      double x = sizeMm / 2 + pt.x * scale, y = sizeMm / 2 + pt.y * scale; // y nach unten wie im Original
+      double x = sizeMm / 2 + pt.x * scale, y = sizeMm / 2 + pt.y * scale; // y points down as in the original
       if (!pt.connected) {
         emit(groups, runLevel, run, runN, tolMm);
         runN = 0; runLevel = -1;
@@ -111,7 +111,7 @@ public class SvgWriter {
     }
   }
 
-  /** Douglas-Peucker, iterativ (keine tiefe Rekursion bei langen Läufen). */
+  /** Douglas-Peucker, iterative (no deep recursion on long runs). */
   static void simplify(double[] p, int first, int last, double tol2, boolean[] keep) {
     int[] stack = new int[64];
     int sp = 0;
@@ -152,7 +152,8 @@ public class SvgWriter {
     return s.equals("-0") ? "0" : s;
   }
 
-  /** Parameter-JSON aus einer SVG-Datei lesen, sonst null. */
+  /** Read the parameter JSON from an SVG file, otherwise null. */
+
   public static String readParams(File file) throws IOException {
     String s = new String(java.nio.file.Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
     int a = s.indexOf("<harmonograph:params>");

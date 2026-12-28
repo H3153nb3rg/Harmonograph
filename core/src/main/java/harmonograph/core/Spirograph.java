@@ -1,33 +1,33 @@
 package harmonograph.core;
 
 /**
- * Spirograph mit einer Kette von Zahnrädern: Rad 1 rollt innen (Hypotrochoide)
- * oder außen (Epitrochoide) an einem festen Ring mit R Zähnen, Rad 2 rollt
- * ebenso an Rad 1, und so weiter. Der Stift sitzt im Abstand d vom
- * Mittelpunkt des letzten Rads. Längen in Zahn-Einheiten.
+ * Spirograph with a chain of gear wheels: wheel 1 rolls inside (hypotrochoid)
+ * or outside (epitrochoid) a fixed ring with R teeth, wheel 2 rolls on
+ * wheel 1 in the same way, and so on. The pen sits at distance d from the
+ * centre of the last wheel. Lengths in tooth units.
  *
- * Jede Stufe k braucht einen eigenen Antrieb: ihr Mittelpunkt umläuft den
- * Mittelpunkt des vorigen Rads mit speed_k Umdrehungen pro Minute, gemessen
- * im mitdrehenden System des vorigen Rads. Abrollen ohne Rutschen ergibt dann
- * die Eigendrehung (rho = Radius des vorigen Rads bzw. des Rings):
- *   innen:  psi_k = -(rho - r_k) / r_k * theta_k,  Mittelpunktsabstand rho - r_k
- *   außen:  psi_k = +(rho + r_k) / r_k * theta_k,  Mittelpunktsabstand rho + r_k
- * Absolute Winkel: alpha_k = Phi_{k-1} + theta_k (Lage des Mittelpunkts),
- * Phi_k = Phi_{k-1} + psi_k (Drehung des Rads). Alle Winkel sind linear in t,
- * die Kurve ist also eine Summe von n+1 Zeigern: daher erbt die Klasse von
- * {@link Epicycles}. Mit einem Rad entsteht die klassische Hypo- bzw.
- * Epitrochoide:
+ * Each stage k needs its own drive: its centre orbits the centre of the
+ * previous wheel at speed_k revolutions per minute, measured in the
+ * co-rotating frame of the previous wheel. Rolling without slipping then gives
+ * the wheel's own rotation (rho = radius of the previous wheel or the ring):
+ *   inside:  psi_k = -(rho - r_k) / r_k * theta_k,  centre distance rho - r_k
+ *   outside: psi_k = +(rho + r_k) / r_k * theta_k,  centre distance rho + r_k
+ * Absolute angles: alpha_k = Phi_{k-1} + theta_k (position of the centre),
+ * Phi_k = Phi_{k-1} + psi_k (rotation of the wheel). All angles are linear in t,
+ * so the curve is a sum of n+1 pointers: hence the class extends
+ * {@link Epicycles}. With one wheel this gives the classic hypo- or
+ * epitrochoid:
  *   hypo: (R-r) e^{i th} + d e^{-i (R-r)/r th}
  *   epi:  (R+r) e^{i th} - d e^{ i (R+r)/r th}
- * (Stift beim äußeren letzten Rad um 180° versetzt, wie in der Formel üblich.)
+ * (Pen offset by 180° when the last wheel is outside, as usual in the formula.)
  */
 public class Spirograph extends Epicycles {
   public final double ringTeeth, penDistance;
-  /** Zähne, Lage (true = außen) und Antrieb je Rad, Rad 1 zuerst. */
+  /** Teeth, position (true = outside) and drive per wheel, wheel 1 first. */
   public final double[] wheelTeeth, wheelRpm;
   public final boolean[] wheelEpi;
 
-  /** Klassischer Spirograph mit einem Rad. */
+  /** Classic spirograph with one wheel. */
   public Spirograph(double ringTeeth, double wheelTeeth, double penDistance, boolean epi, double speedRpm) {
     this(ringTeeth, penDistance, new double[] { wheelTeeth }, new boolean[] { epi }, new double[] { speedRpm });
   }
@@ -41,7 +41,7 @@ public class Spirograph extends Epicycles {
     wheelEpi = epi.clone();
     wheelRpm = rpm.clone();
     double[] rad = new double[n + 1], f = new double[n + 1], ph = new double[n + 1];
-    double rho = ringTeeth, spin = 0; // Radius und Drehzahl der Stufe davor (Ring steht)
+    double rho = ringTeeth, spin = 0; // radius and speed of the previous stage (the ring stands still)
     for (int k = 0; k < n; k++) {
       double r = wheelTeeth[k];
       rad[k] = epi[k] ? rho + r : rho - r;
@@ -57,10 +57,10 @@ public class Spirograph extends Epicycles {
 
   public int wheels() { return wheelTeeth.length; }
 
-  /** Mittelpunkt von Rad k (0-basiert) aus der letzten Berechnung, vor dem Drehtisch. */
+  /** Centre of wheel k (0-based) from the last computation, before the turntable. */
   public double wheelX(int k) { return lastJoints[2 * k + 2]; }
   public double wheelY(int k) { return lastJoints[2 * k + 3]; }
-  /** Mittelpunkt des letzten Rads. */
+  /** Centre of the last wheel. */
   public double wheelX() { return wheelX(wheels() - 1); }
   public double wheelY() { return wheelY(wheels() - 1); }
 }

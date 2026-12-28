@@ -8,14 +8,14 @@ import processing.data.JSONArray;
 import processing.data.JSONObject;
 
 /**
- * Favoriten (Android-Konzept Abschnitt 4): eine JSON-Datei pro Favorit in
- * data/favorites/, Schema 1.0 mit aufgelöster Palette inline. Die Android-App
- * liest denselben Ordner (später per Cloud-Sync).
+ * Favourites (Android concept section 4): one JSON file per favourite in
+ * data/favorites/, schema 1.0 with the resolved palette inline. The Android
+ * app reads the same folder (later through cloud sync).
  *
- * Ein Favorit ist der Bildinhalt: Maschine, Stift samt Palette und Hintergrund.
- * Daraus wird ein Fingerabdruck berechnet; der Dateiname endet darauf
- * (fav_<name>_<fingerabdruck>.json). So erkennt der Herz-Schalter ohne
- * Dateivergleich, ob der aktuelle Stand schon ein Favorit ist.
+ * A favourite is the picture content: machine, pen with palette, and
+ * background. A fingerprint is computed from it and ends the file name
+ * (fav_<name>_<fingerprint>.json). That way the favourite toggle can tell
+ * whether the current state is already a favourite without comparing files.
  */
 public class Favorites {
   public final File dir;
@@ -24,7 +24,7 @@ public class Favorites {
     dir = new File(dataDir, "favorites");
   }
 
-  /** Favoriten-Dateien, nach Name sortiert. */
+  /** Favourite files, sorted by name. */
   public List<File> files() {
     File[] f = dir.listFiles((d, n) -> n.toLowerCase().endsWith(".json"));
     List<File> r = new ArrayList<>();
@@ -33,7 +33,7 @@ public class Favorites {
     return r;
   }
 
-  /** Anzeigename einer Favoriten-Datei. */
+  /** Display name of a favourite file. */
   public static String label(File f) {
     String n = f.getName().replaceAll("\\.json$", "");
     if (n.startsWith("fav_")) n = n.substring(4);
@@ -44,7 +44,7 @@ public class Favorites {
     return !find(fingerprint(p, resolved)).isEmpty();
   }
 
-  /** Aktuellen Stand als Favorit speichern; liefert die Datei. */
+  /** Save the current state as a favourite; returns the file. */
   public File add(Params p, Palette resolved) throws IOException {
     String fp = fingerprint(p, resolved);
     List<File> existing = find(fp);
@@ -57,7 +57,7 @@ public class Favorites {
     return f;
   }
 
-  /** Alle Dateien mit dem Fingerabdruck des aktuellen Stands löschen; liefert die Anzahl. */
+  /** Delete all files with the fingerprint of the current state; returns the count. */
   public int remove(Params p, Palette resolved) {
     int n = 0;
     for (File f : find(fingerprint(p, resolved))) if (f.delete()) n++;
@@ -71,9 +71,9 @@ public class Favorites {
   }
 
   /**
-   * Fingerabdruck des Bildinhalts: SHA-1 (erste 8 Hex-Zeichen) über eine
-   * kanonische Form von machine, pen (Palette aufgelöst) und Hintergrund.
-   * Kanonisch: Schlüssel sortiert, Zahlen als double, Name und Quelle zählen nicht.
+   * Fingerprint of the picture content: SHA-1 (first 8 hex digits) over a
+   * canonical form of machine, pen (palette resolved) and background.
+   * Canonical: keys sorted, numbers as double, name and source do not count.
    */
   public static String fingerprint(Params p, Palette resolved) {
     Params c = p.copy();
@@ -115,7 +115,7 @@ public class Favorites {
       for (int i = 0; i < a.size(); i++) { canonical(a.get(i), sb); sb.append(','); }
       sb.append(']');
     } else if (v instanceof Number) {
-      // float-Werte (Palette) auf 6 Stellen runden, damit 0.4f und 0.4 gleich sind
+      // round float values (palette) to 6 digits so that 0.4f and 0.4 are equal
       sb.append(String.format(Locale.ROOT, "%.6g", ((Number) v).doubleValue()));
     } else {
       sb.append(String.valueOf(v));
@@ -124,6 +124,7 @@ public class Favorites {
 
   static String safe(String s) {
     String r = s.replaceAll("[^A-Za-z0-9._-]+", "-");
-    return r.isEmpty() ? "ohne-name" : r;
+    return r.isEmpty() ? "ohne-name"
+ : r;
   }
 }

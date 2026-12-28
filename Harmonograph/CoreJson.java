@@ -3,13 +3,13 @@ import processing.data.JSONArray;
 import processing.data.JSONObject;
 
 /**
- * Brücke zwischen dem Parameter-JSON des Sketches (Processing-JSON) und dem
- * gemeinsamen Rechenkern in core/ (harmonograph-core.jar im code-Ordner).
+ * Bridge between the sketch's parameter JSON (Processing JSON) and the
+ * shared computing core in core/ (harmonograph-core.jar in the code folder).
  */
 public final class CoreJson {
   private CoreJson() {}
 
-  /** Kurvenerzeuger für den Modus in machine.mode (Harmonograph, Spirograph, Epizykel, Maurer-Rose). */
+  /** Curve generator for the mode in machine.mode (harmonograph, spirograph, epicycles, Maurer rose, Thomas). */
   public static Generator generator(JSONObject machine) {
     return Modes.generator(reader(machine));
   }
@@ -22,7 +22,8 @@ public final class CoreJson {
     return Modes.mode(reader(machine));
   }
 
-  /** Pfadzugriff ("a.b.2.c") auf ein Processing-JSON für den Rechenkern. */
+  /** Path access ("a.b.2.c") to a Processing JSON for the computing core. */
+
   public static Modes.Reader reader(final JSONObject root) {
     return new Modes.Reader() {
       public double num(String path, double def) {

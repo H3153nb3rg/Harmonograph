@@ -1,8 +1,8 @@
 import harmonograph.core.*;
 /**
- * Eine Zeichnung in einer bestimmten Pixelgröße: verbindet Mechanik,
- * Pfad, Palette und Rasterizer. Kann schrittweise (Vorschau, Video) oder in
- * einem Zug (Export) gezeichnet werden.
+ * A drawing at a given pixel size: connects mechanism, path, palette and
+ * rasterizer. Can be drawn step by step (preview, video) or in one go
+ * (export).
  */
 public class Drawing {
   public final Params params;
@@ -37,13 +37,13 @@ public class Drawing {
   }
 
   public double px(double x) { return size / 2.0 + x * scale; }
-  public double py(double y) { return size / 2.0 + y * scale; } // y nach unten wie im Original
+  public double py(double y) { return size / 2.0 + y * scale; } // y points down as in the original
 
   public boolean isDone() { return tracer.isDone(); }
   public double progress() { return tracer.progress(); }
   public double currentT() { return tracer.t; }
 
-  /** Zeichnet bis zu maxPoints weitere Punkte. Liefert false, wenn fertig. */
+  /** Draws up to maxPoints more points. Returns false when finished. */
   public boolean step(long maxPoints) {
     for (long n = 0; n < maxPoints; n++) {
       if (!advance()) { raster.flush(); return false; }
@@ -52,7 +52,7 @@ public class Drawing {
     return true;
   }
 
-  /** Zeichnet, bis die Maschinenzeit t erreicht ist. */
+  /** Draws until machine time t is reached. */
   public boolean stepUntil(double tTarget) {
     while (tracer.t < tTarget) {
       if (!advance()) { raster.flush(); return false; }
@@ -61,7 +61,7 @@ public class Drawing {
     return !tracer.isDone();
   }
 
-  /** Bis zum Ende zeichnen; listener (optional) erhält den Fortschritt 0..1. */
+  /** Draw to the end; the optional listener receives the progress 0..1. */
   public void drawAll(java.util.function.DoubleConsumer listener) {
     long n = 0;
     while (advance()) {
@@ -89,7 +89,8 @@ public class Drawing {
     return true;
   }
 
-  /** Steuergröße der Farbe, normiert auf 0..1 (gemeinsamer Kern: ColorMapping). */
+  /** Colour control value, normalised to 0..1 (shared core: ColorMapping). */
+
   public static double mappingValue(String mapping, PathTracer p, Analysis a) {
     return ColorMapping.value(mapping, p, a);
   }

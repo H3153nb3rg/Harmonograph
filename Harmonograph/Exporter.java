@@ -9,8 +9,8 @@ import java.util.Map;
 import processing.data.JSONObject;
 
 /**
- * Export in voller Größe (Konzept 6.1 bis 6.3): PNG 16 Bit mit 360 dpi,
- * SVG und Sidecar-JSON, alle mit demselben Dateistamm im Ordner images/.
+ * Full-size export (concept 6.1 to 6.3): 16-bit PNG at 360 dpi, SVG and a
+ * sidecar JSON, all with the same file stem in the images/ folder.
  */
 public class Exporter {
   public volatile double progress;
@@ -19,7 +19,7 @@ public class Exporter {
   public volatile String lastStem;
   public volatile String error;
 
-  /** Dateistamm harmonograph_yyyyMMdd-HHmmss_preset (Lokalzeit), bei Kollision mit -2, -3 ... */
+  /** File stem harmonograph_yyyyMMdd-HHmmss_preset (local time), with -2, -3 ... on collision. */
   public static String makeStem(File dir, String preset) {
     String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
     String safe = preset.replaceAll("[^A-Za-z0-9._-]", "_");
@@ -36,7 +36,7 @@ public class Exporter {
     return false;
   }
 
-  /** Exportiert PNG, SVG und JSON. Läuft synchron; für die UI in einem Thread starten. */
+  /** Exports PNG, SVG and JSON. Runs synchronously; start it in a thread from the UI. */
   public void exportAll(Params input, Library lib, File dir, boolean png, boolean svg) throws IOException {
     running = true; error = null; progress = 0;
     try {
@@ -46,7 +46,7 @@ public class Exporter {
       Palette pal = lib.resolvePalette(p);
       Library.embedPalette(p, pal);
       Generator m = CoreJson.generator(p.machine());
-      status = "Analyse";
+      status = "Analysing";
       Analysis a = Analysis.of(m, p.render().getDouble("maxMinutes", 5000));
       String stem = makeStem(dir, p.name());
       lastStem = stem;
@@ -55,10 +55,10 @@ public class Exporter {
       double dpi = p.export().getDouble("dpi", 360);
 
       if (png) {
-        status = "PNG rendern (" + size + " × " + size + " px)";
+        status = "Rendering PNG (" + size + " × " + size + " px)";
         Drawing d = new Drawing(p, m, a, pal, size);
         d.drawAll(v -> progress = v * 0.6);
-        status = "PNG schreiben";
+        status = "Writing PNG";
         Map<String, String> text = new LinkedHashMap<>();
         text.put("Software", Params.SOFTWARE);
         text.put("Creation Time", LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
@@ -67,11 +67,11 @@ public class Exporter {
           v -> progress = 0.6 + v * 0.25);
       }
       if (svg) {
-        status = "SVG schreiben";
+        status = "Writing SVG";
         SvgWriter.write(new File(dir, stem + ".svg"), p, m, a, pal, json, v -> progress = 0.85 + v * 0.13);
       }
 
-      status = "JSON schreiben";
+      status = "Writing JSON";
       JSONObject side = JSONObject.parse(json);
       JSONObject info = new JSONObject();
       info.setInt("widthPx", size);
@@ -90,10 +90,11 @@ public class Exporter {
       java.nio.file.Files.write(new File(dir, stem + ".json").toPath(),
         side.format(2).getBytes(StandardCharsets.UTF_8));
       progress = 1;
-      status = "Gespeichert: " + stem;
+      status = "Saved: " + stem;
     } catch (IOException | RuntimeException e) {
       error = e.toString();
-      status = "Fehler: " + e.getMessage();
+      status = "Error: " + e.getMessage();
+
       throw e;
     } finally {
       running = false;

@@ -1,8 +1,8 @@
 package harmonograph.core;
 /**
- * Auflösungsunabhängige Voranalyse der Kurve: Periode, maximaler Radius,
- * Gesamtlänge, Höchstgeschwindigkeit. Vorschau, PNG, SVG und Video benutzen
- * dieselben Werte, daher stimmen Maßstab und Farbverlauf überall überein.
+ * Resolution-independent pre-analysis of the curve: period, maximum radius,
+ * total length, top speed. Preview, PNG, SVG and video use the same values,
+ * so scale and colour gradient agree everywhere.
  */
 public class Analysis {
   public double period, maxRadius, totalLength, maxSpeed;
@@ -28,11 +28,11 @@ public class Analysis {
     a.totalLength = Math.max(pt.len, 1e-9);
     a.points = pt.points;
     a.gaps = pt.gaps;
-    if (a.truncated) a.period = pt.t; // gekürzt zeichnen, damit alle Pfade gleich enden
+    if (a.truncated) a.period = pt.t; // draw shortened so that all paths end the same
     return a;
   }
 
-  /** Maßstab Welt -> Pixel für ein quadratisches Bild der Kantenlänge sizePx. */
+  /** Scale world -> pixels for a square image with edge length sizePx. */
   public double scale(double sizePx, double marginRel, double zoom) {
     return (0.5 - marginRel) * sizePx / maxRadius * zoom;
   }

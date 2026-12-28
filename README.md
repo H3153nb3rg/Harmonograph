@@ -2,29 +2,31 @@
 
 Processing-4-Sketch (Java), der eine Zeichenmaschine mit zwei Armen und drehender Zeichenfläche simuliert, nach dem Prinzip von [htmlspirograph.com](https://htmlspirograph.com). Erweitert um parametrisierbare Farbpaletten, 16-Bit-PNG mit 360 dpi, SVG, MP4 des Zeichenvorgangs und eingebettete Parameter.
 
-Neben dem Harmonographen gibt es vier weitere Modi (Auswahl *Modus* im Bereich Maschine):
+Neben dem Harmonographen gibt es vier weitere Modi (Liste *Mode* im Bereich *Machine*; die Oberfläche ist englisch beschriftet):
 
-- **Spirograph**: Zahnräder rollen in einer Kette: Rad 1 rollt innen (Hypotrochoide) oder außen (Epitrochoide, Schalter „Rad rollt außen“) am festen Ring mit *R* Zähnen, Rad 2 ebenso an Rad 1 und so weiter. *Anzahl Räder* fügt Räder an oder entfernt sie, *Bearbeite Rad Nr.* wählt das Rad für Lage, Zähne und Tempo (Umlauf um das vorige Rad, in dessen mitdrehendem System). Der Stift sitzt im Abstand *d* vom Mittelpunkt des letzten Rads. Mit einem Rad schließt sich die Figur nach r / ggT(R, r) Umläufen.
-- **Epizykel**: beliebig viele verkettete Kreise mit Radius, Frequenz (RPM) und Phase. *Anzahl Kreise* fügt Kreise an oder entfernt sie (der Regler hat immer Platz für 4 weitere), *Bearbeite Kreis Nr.* wählt den Kreis für die drei Regler darunter. Sind alle Frequenzen ≡ 1 (mod s), hat das Bild s-zählige Symmetrie; eine leicht verstimmte Frequenz (z. B. 6.02 statt 6) lässt die Figur langsam kreisen und zu einer Rosette zusammenwachsen.
-- **Maurer-Rose**: Punkte der Rose r = sin(*n*·θ) im festen Winkelschritt *d* (Grad) werden mit geraden Linien verbunden. *Blätter n* und *Winkelschritt d* bestimmen die Figur; unter den Reglern steht, nach wie vielen Linien sie sich schließt (360 / ggT(d, 360), bei ungeradem n reicht die halbe Runde). *Rose mitzeichnen* zieht danach die Rose selbst nach, *Tempo* sind Durchläufe pro Minute (negativ läuft rückwärts). Klassiker: n = 2, d = 39 und n = 6, d = 71. Gebrochene Werte für n und d gehen im JSON.
-- **Thomas-Attraktor**: chaotische Bahn im Raum nach dx/dτ = sin y − b·x, dy/dτ = sin z − b·y, dz/dτ = sin x − b·z, als Projektion gezeichnet. *Dämpfung b* steuert das Verhalten (um 0,10 bis 0,21 chaotisch, darüber Schleifen, ab 1 ein Punkt), *Länge* ist die gerechnete Zeit, *Tempo* Zeiteinheiten pro Minute. *Blick: Azimut / Höhe / Rollen* drehen die Ansicht (45° / 35,26° schaut entlang der Raumdiagonale, dann zeigt sich die dreizählige Symmetrie), *Blick dreht* lässt die Ansicht beim Zeichnen langsam kreisen. Die Bahn wird mit `StrictMath` gerechnet, damit Desktop und App trotz Chaos dasselbe Bild zeigen. Die Einblendung (M) zeigt die Raumachsen.
+- **Spirograph**: Zahnräder rollen in einer Kette: Rad 1 rollt innen (Hypotrochoide) oder außen (Epitrochoide, Schalter *Wheel rolls outside*) am festen Ring mit *R* Zähnen, Rad 2 ebenso an Rad 1 und so weiter. *Number of wheels* fügt Räder an oder entfernt sie, *Edit wheel no.* wählt das Rad für Lage, Zähne und Tempo (Umlauf um das vorige Rad, in dessen mitdrehendem System). Der Stift sitzt im Abstand *d* vom Mittelpunkt des letzten Rads. Mit einem Rad schließt sich die Figur nach r / ggT(R, r) Umläufen.
+- **Epizykel**: beliebig viele verkettete Kreise mit Radius, Frequenz (RPM) und Phase. *Number of circles* fügt Kreise an oder entfernt sie (der Regler hat immer Platz für 4 weitere), *Edit circle no.* wählt den Kreis für die drei Regler darunter. Sind alle Frequenzen ≡ 1 (mod s), hat das Bild s-zählige Symmetrie; eine leicht verstimmte Frequenz (z. B. 6.02 statt 6) lässt die Figur langsam kreisen und zu einer Rosette zusammenwachsen.
+- **Maurer-Rose**: Punkte der Rose r = sin(*n*·θ) im festen Winkelschritt *d* (Grad) werden mit geraden Linien verbunden. *Petals n* und *Angle step d* bestimmen die Figur; unter den Reglern steht, nach wie vielen Linien sie sich schließt (360 / ggT(d, 360), bei ungeradem n reicht die halbe Runde). *Draw the rose too* zieht danach die Rose selbst nach, *Speed* sind Durchläufe pro Minute (negativ läuft rückwärts). Klassiker: n = 2, d = 39 und n = 6, d = 71. Gebrochene Werte für n und d gehen im JSON.
+- **Thomas-Attraktor**: chaotische Bahn im Raum nach dx/dτ = sin y − b·x, dy/dτ = sin z − b·y, dz/dτ = sin x − b·z, als Projektion gezeichnet. *Damping b* steuert das Verhalten (um 0,10 bis 0,21 chaotisch, darüber Schleifen, ab 1 ein Punkt), *Length* ist die gerechnete Zeit, *Speed* Zeiteinheiten pro Minute. *View: azimuth / elevation / roll* drehen die Ansicht (45° / 35,26° schaut entlang der Raumdiagonale, dann zeigt sich die dreizählige Symmetrie), *View spins* lässt die Ansicht beim Zeichnen langsam kreisen. Die Bahn wird mit `StrictMath` gerechnet, damit Desktop und App trotz Chaos dasselbe Bild zeigen. Die Einblendung (M) zeigt die Raumachsen.
 
-**Drehtisch** (alle Modi): *Drehtisch RPM* dreht das Papier während des Zeichnens um die Bildmitte; beim Harmonographen ist das die drehende Zeichenfläche des Originals. Bei Spirograph, Epizykel, Maurer-Rose und Thomas-Attraktor verschiebt *Tisch-Versatz X/Y* die Mechanik zusätzlich aus der Drehmitte. Drehzahlen wie 1/5 RPM halten die Periode kurz (kgV der Umläufe), krumme Werte füllen das Bild bis zur maximalen Laufzeit. Die Einblendung (M) zeigt die Drehmitte als kleines Kreuz.
+**Drehtisch** (alle Modi): *Turntable RPM* dreht das Papier während des Zeichnens um die Bildmitte; beim Harmonographen ist das die drehende Zeichenfläche des Originals. Bei Spirograph, Epizykel, Maurer-Rose und Thomas-Attraktor verschiebt *Table offset X/Y* die Mechanik zusätzlich aus der Drehmitte. Drehzahlen wie 1/5 RPM halten die Periode kurz (kgV der Umläufe), krumme Werte füllen das Bild bis zur maximalen Laufzeit. Die Einblendung (M) zeigt die Drehmitte als kleines Kreuz.
 
-Export, Farben, Favoriten, Laden aus PNG/SVG/JSON, Video und *Zufall* funktionieren in allen Modi. Beim Wechsel des Modus merkt sich das Programm die Maschine des alten Modus; zurückgeschaltet ist sie wieder da.
+Export, Farben, Favoriten, Laden aus PNG/SVG/JSON, Video und *Random* funktionieren in allen Modi. Beim Wechsel des Modus merkt sich das Programm die Maschine des alten Modus; zurückgeschaltet ist sie wieder da.
 
 ![Bedienoberfläche](docs/screenshot.png)
 
 ## Installation
 
 1. [Processing 4](https://processing.org/download) installieren.
-2. Über *Sketch > Bibliothek importieren > Bibliotheken verwalten* installieren:
-   - **ControlP5**
+2. Über *Sketch > Bibliothek importieren > Bibliotheken verwalten* installieren (ControlP5 wird nicht mehr gebraucht, die Bedienelemente zeichnet der Sketch selbst):
    - **Video Export** (hamoid). Dafür muss [ffmpeg](https://ffmpeg.org) installiert sein; beim ersten Video fragt die Bibliothek nach dem Pfad zu ffmpeg.
 3. Ordner `Harmonograph/` in Processing öffnen und starten.
 4. Für Exporte mit 42 cm Kante braucht der Sketch rund 300 MB Arbeitsspeicher, bei 59,4 cm rund 600 MB. Falls Processing einen Speicherfehler meldet: *Datei > Einstellungen > Maximal verfügbaren Speicher erhöhen* auf 2048 MB.
 
 ## Bedienung
+
+Regler: klicken oder ziehen setzt den Wert, mit gedrückter Umschalttaste zehnmal feiner; Mausrad ändert in kleinen Schritten; Doppelklick öffnet ein Eingabefeld für einen genauen Wert (Enter übernimmt, Esc bricht ab). Auswahllisten: ein Klick öffnet die Liste über allem anderen, Mausrad oder Pfeiltasten blättern, ein Buchstabe springt zum nächsten passenden Eintrag, ein Klick daneben oder Esc schließt sie, ohne etwas darunter auszulösen.
+
 
 | Taste | Funktion |
 |---|---|
@@ -36,7 +38,7 @@ Export, Farben, Favoriten, Laden aus PNG/SVG/JSON, Video und *Zufall* funktionie
 | M | Mechanik einblenden (Arme, Zahnräder oder Kreise) |
 | O | Galeriebild des Presets halbtransparent überlagern (Abgleich mit dem Original) |
 | Z | Zufallsmaschine im aktiven Modus (Harmonograph: Randomizer D des Originals); Stift, Palette und Export bleiben |
-| F | Favorit an/aus (wie der Schalter „Favorit“ oben rechts) |
+| F | Favorit an/aus (wie der Schalter *Favourite* oben rechts) |
 
 Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Geometrie in voller Größe neu gerechnet (Standard 42 × 42 cm bei 360 dpi = 5953 × 5953 px). Geometrie und Strichstärke sind relativ zur Bildkante, deshalb sieht der Export aus wie die Vorschau.
 
@@ -51,21 +53,22 @@ Die Vorschau rechnet nur in Fenstergröße. Erst beim Speichern wird dieselbe Ge
 
 ## Favoriten
 
-Der Schalter *Favorit (F)* speichert den aktuellen Stand als `data/favorites/fav_<name>_<fingerabdruck>.json` (Parameter mit aufgelöster Palette, wie beim Export). Ausschalten löscht die Datei wieder. Der Fingerabdruck steht für den Bildinhalt (Maschine, Stift samt Palette, Hintergrund); sobald ein Regler den Inhalt ändert, ist der Schalter aus, und bei Rückkehr zum gespeicherten Stand wieder an. Die Liste *Favoriten* lädt einen gespeicherten Favoriten. Den Ordner liest später auch die Android-App ([Konzept](docs/android-konzept.md)).
+Der Schalter *Favourite (F)* speichert den aktuellen Stand als `data/favorites/fav_<name>_<fingerabdruck>.json` (Parameter mit aufgelöster Palette, wie beim Export). Ausschalten löscht die Datei wieder. Der Fingerabdruck steht für den Bildinhalt (Maschine, Stift samt Palette, Hintergrund); sobald ein Regler den Inhalt ändert, ist der Schalter aus, und bei Rückkehr zum gespeicherten Stand wieder an. Die Liste *Favourites* lädt einen gespeicherten Favoriten. Den Ordner liest später auch die Android-App ([Konzept](docs/android-konzept.md)).
 
 ## Presets und Paletten
 
 - `data/presets/*.json`: alle 100 Galerie-Einträge, die im Quelltext von htmlspirograph.com stehen (hs7670 bis hs7769, Schema 1.0). Die Zuordnung der 20 Hash-Felder ist am Original-Skript geprüft (`source.mappingVerified: true`): live, Beschleunigung, Stift, Cut, Helligkeit, Canvas-Drehung, Basis X/Y, Handabstand, links Drehzahl/Arm 1/Arm 2, rechts Drehzahl/Arm 1/Arm 2/Verlängerung, linker Startwinkel, reserviert, Hash-Version, Prüfsumme.
 - Drehzahlen: Das Original dreht pro Rechenschritt um `speedRpm` Grad (die Seite zeigt den Wert ×10 als „RPM“). Für die Form zählt nur das Verhältnis, deshalb werden die Werte unverändert übernommen. Die Mechanik (`core/…/Machine.java`) liefert für alle 100 Presets dieselben Punkte wie das Original.
 - Weitere Presets für die neuen Modi: `spiro-*.json`, `epi-*.json`, `maurer-*.json` und `thomas-*.json`, mit Drehtisch `drehtisch-*.json`. Drehtisch: `machine.canvasRotationRpm` (alle Modi) und `machine.table.offsetX/offsetY` (alle Modi außer Harmonograph); fehlen die Felder, steht der Tisch still. Im Parameter-JSON steht dafür `machine.mode` (`spirograph` oder `epicycles`) mit dem Abschnitt `machine.spirograph` (`ringTeeth`, `penDistance`, `wheels` mit je `teeth`, `type` hypo/epi, `speedRpm`; das ältere Ein-Rad-Format mit `type`, `wheelTeeth`, `speedRpm` wird beim Laden übernommen) bzw. `machine.epicycles.circles` (je `radius`, `rpm`, `phaseDeg`); `maurer` hat `machine.maurer` mit `n`, `d` (Grad), `radius`, `speedRpm` und `showRose`; `thomas` hat `machine.thomas` mit `b`, `start` (`x`, `y`, `z`), `skip` (ungezeichneter Vorlauf), `duration`, `scale`, `speed`, `azimuthDeg`, `elevationDeg`, `rollDeg`, `spinRpm`. Fehlt `mode`, ist es ein Harmonograph; bestehende Presets und Favoriten bleiben dadurch unverändert gültig.
-- **Farbvariante** (Auswahl im Bereich Stift und Farbe, `pen.palette.variant`): wandelt jede Palette harmonisch ab, im OKLCh-Farbraum. *Heller* (L' = 0,5 + 0,5 L, etwa für „Ink“ auf Schwarz), *Dunkler* (für weißen Grund), *Pastell*, *Analog* (Farbton +30°), *Komplementär* (+180°), *Triadisch* (+120°). Die Variante bleibt beim Palettenwechsel erhalten. Exporte enthalten die abgewandelten Farbstopps direkt.
-- `data/palettes/*.json`: Farbstopps (`pos`, `color`, `alpha`), Interpolation `rgb|hsb|oklab`, Mapping `pathLength|time|angle|radius|speed|curvature`, `cycles`, `mirror`, `phase`. Eigene Paletten einfach als weitere Datei ablegen und *Neu zeichnen* drücken.
+- **Farbvariante** (Liste *Colour variant* im Bereich *Pen and colour*, `pen.palette.variant`): wandelt jede Palette harmonisch ab, im OKLCh-Farbraum. *Lighter* (L' = 0,5 + 0,5 L, etwa für „Ink“ auf Schwarz), *Darker* (für weißen Grund), *Pastel*, *Analogous* (Farbton +30°), *Complementary* (+180°), *Triadic* (+120°). Im JSON bleiben die bisherigen Kennungen (`hell`, `dunkel`, `pastell`, `analog`, `komplementaer`, `triadisch`), damit alte Dateien gültig bleiben. Die Variante bleibt beim Palettenwechsel erhalten. Exporte enthalten die abgewandelten Farbstopps direkt.
+- `data/palettes/*.json`: Farbstopps (`pos`, `color`, `alpha`), Interpolation `rgb|hsb|oklab`, Mapping `pathLength|time|angle|radius|speed|curvature`, `cycles`, `mirror`, `phase`. Eigene Paletten einfach als weitere Datei ablegen und *Redraw* drücken.
 
 ## Aufbau
 
 | Datei | Aufgabe |
 |---|---|
-| `Harmonograph.pde` | Fenster, ControlP5-Oberfläche, Vorschau, Video |
+| `Harmonograph.pde` | Fenster, Aufbau der Oberfläche, Vorschau, Video |
+| `Gui.java` | eigene Bedienelemente: Regler, Schalter, Knöpfe, Auswahllisten |
 | `Params.java` | Parameter-JSON (Schema 1.0, Standardwerte, unbekannte Felder bleiben erhalten) |
 | `CoreJson.java` | Brücke zwischen Parameter-JSON und gemeinsamem Rechenkern |
 | `code/harmonograph-core.jar` | gemeinsamer Rechenkern, gebaut aus `core/` (siehe unten) |

@@ -4,16 +4,16 @@ import processing.data.JSONArray;
 import processing.data.JSONObject;
 
 /**
- * Zufallsgeneratoren für die Maschine; Stift, Palette, Export und Video
- * bleiben unverändert.
+ * Random generators for the machine; pen, palette, export and video stay
+ * unchanged.
  *
- * Harmonograph: portiert aus htmlspirograph.com (randomizer(3), Knopf "D"),
- * Werte und Wahrscheinlichkeiten wie im Original.
- * Spirograph, Epizykel, Maurer-Rose und Thomas-Attraktor: eigene Regeln,
- * siehe spirograph(), epicycles(), maurer() und thomas().
+ * Harmonograph: ported from htmlspirograph.com (randomizer(3), button "D"),
+ * values and probabilities as in the original.
+ * Spirograph, epicycles, Maurer rose and Thomas attractor: own rules,
+ * see spirograph(), epicycles(), maurer() and thomas().
  */
 public class Randomizer {
-  /** Zufallsmaschine für den aktiven Modus. */
+  /** Random machine for the active mode. */
   public static Params random(Params base, Random rnd) {
     String mode = base.mode();
     if (mode.equals(Generator.SPIROGRAPH)) return spirograph(base, rnd);
@@ -23,20 +23,20 @@ public class Randomizer {
     return variantD(base, rnd);
   }
 
-  /** Ringgrößen handelsüblicher Spirograph-Sets (Zähne). */
+  /** Ring sizes of common spirograph sets (teeth). */
   static final int[] RINGS = { 96, 105, 120, 144, 150 };
 
   /**
-   * Spirograph: Ring aus einem üblichen Set, 1 bis 3 Räder. Rad 1 hat 15 bis 90
-   * Zähne und schließt sich erst nach mindestens 3 Umläufen (sonst wird das Bild
-   * zu schlicht), außen rollend mit 35 %. Weitere Räder sind kleiner als ihr
-   * Vorgänger (innen) oder beliebig (außen, 30 %) und laufen mit ±1..3 RPM um.
-   * Stift zwischen 30 % und 130 % des letzten Radradius.
+   * Spirograph: ring from a common set, 1 to 3 wheels. Wheel 1 has 15 to 90
+   * teeth and closes only after at least 3 orbits (otherwise the picture is too
+   * plain); it rolls outside with 35 %. Further wheels are smaller than their
+   * predecessor (inside) or any size (outside, 30 %) and orbit at ±1..3 RPM.
+   * Pen between 30 % and 130 % of the last wheel's radius.
    */
   public static Params spirograph(Params base, Random rnd) {
     Params p = base.copy();
     int R = RINGS[rnd.nextInt(RINGS.length)];
-    // 1 Rad (55 %), 2 Räder (35 %) oder 3 Räder (10 %)
+    // 1 wheel (55 %), 2 wheels (35 %) or 3 wheels (10 %)
     double u = rnd.nextDouble();
     int n = u < 0.55 ? 1 : u < 0.9 ? 2 : 3;
     JSONArray wl = new JSONArray();
@@ -48,7 +48,7 @@ public class Randomizer {
       if (hi < lo) { epi = true; hi = Math.max(lo, parent); }
       int r, tries = 0;
       do r = lo + rnd.nextInt(hi - lo + 1); while ((r / gcd(parent, r) < 3 || r == parent) && ++tries < 50);
-      // weitere Stufen drehen mit kleinen ganzen Verhältnissen, damit sich die Figur schließt
+      // further stages turn at small whole-number ratios so that the figure closes
       double speed = k == 0 ? 1 : (rnd.nextDouble() < 0.5 ? -1 : 1) * (1 + rnd.nextInt(3));
       wl.append(Params.wheel(r, epi, speed));
       reach += epi ? parent + r : parent - r;
@@ -65,10 +65,10 @@ public class Randomizer {
   }
 
   /**
-   * Epizykel: 2 bis 6 Kreise. Erster Kreis dreht mit 1 RPM, alle anderen mit
-   * 1 + s·j (j = -4..4, ohne 0, paarweise verschieden), daher s-zählige
-   * Symmetrie (s = 2..9). Radien schrumpfen je Kreis auf 25 % bis 70 %.
-   * Gleitkomma-Rundung (z. B. 6.02) ist unkritisch, die Periode wird rational genähert.
+   * Epicycles: 2 to 6 circles. The first circle turns at 1 RPM, all others at
+   * 1 + s·j (j = -4..4, not 0, pairwise different), hence s-fold symmetry
+   * (s = 2..9). Radii shrink to 25 % to 70 % per circle.
+   * Floating-point rounding (e.g. 6.02) is harmless, the period is approximated rationally.
    */
   public static Params epicycles(Params base, Random rnd) {
     Params p = base.copy();
@@ -89,8 +89,8 @@ public class Randomizer {
       radius = Math.max(1, Math.round(radius * (0.25 + rnd.nextDouble() * 0.45)));
       c.append(Params.circle(radius, f, Math.floor(rnd.nextDouble() * 360)));
     }
-    // Mit 50 % einen Kreis leicht verstimmen: die Figur dreht sich dann langsam
-    // und füllt sich zu einer dichten Rosette (Periode 50 bis 100 Minuten).
+    // with 50 % detune one circle slightly: the figure then turns slowly
+    // and fills into a dense rosette (period 50 to 100 minutes)
     if (rnd.nextDouble() < 0.5) {
       JSONObject k = c.getJSONObject(1 + rnd.nextInt(n - 1));
       double f = k.getDouble("rpm");
@@ -100,13 +100,13 @@ public class Randomizer {
     double reach = 0;
     for (int i = 0; i < c.size(); i++) reach += Math.abs(c.getJSONObject(i).getDouble("radius"));
     randomTable(p, rnd, reach);
-    return finish(p, "epizykel");
+    return finish(p, "epicycles");
   }
 
   /**
-   * Maurer-Rose: n = 2..9, Winkelschritt d = 2..179° so gewählt, dass die Figur
-   * mindestens 60 Linien hat (sonst bleibt sie ein schlichtes Vieleck) und d
-   * Mit 30 % wird die Rose mitgezeichnet, der Drehtisch wie bei den anderen Modi.
+   * Maurer rose: n = 2..9, angle step d = 2..179°, chosen so that the figure
+   * has at least 60 lines (otherwise it stays a plain polygon).
+   * With 30 % the rose is drawn too; the turntable as in the other modes.
    */
   public static Params maurer(Params base, Random rnd) {
     Params p = base.copy();
@@ -127,10 +127,10 @@ public class Randomizer {
   }
 
   /**
-   * Thomas-Attraktor: b im chaotischen Bereich 0,10 bis 0,21, Länge 1000 bis
-   * 4000, zufälliger Startpunkt nahe dem Ursprung. Mit 40 % der Blick entlang
-   * der Raumdiagonale (dreizählige Symmetrie), sonst ein beliebiger Blick.
-   * Mit 15 % dreht sich der Blick langsam beim Zeichnen.
+   * Thomas attractor: b in the chaotic range 0.10 to 0.21, length 1000 to
+   * 4000, random start point near the origin. With 40 % the view looks along
+   * the space diagonal (threefold symmetry), otherwise any view.
+   * With 15 % the view turns slowly while drawing.
    */
   public static Params thomas(Params base, Random rnd) {
     Params p = base.copy();
@@ -157,9 +157,9 @@ public class Randomizer {
   }
 
   /**
-   * Drehtisch für Spirograph, Epizykel und Maurer-Rose: mit 40 % dreht der Tisch mit ±1/n RPM
-   * (n = 2..12, die Periode bleibt endlich), mit 30 % steht die Mechanik dazu
-   * bis zu 40 % ihrer Reichweite neben der Drehmitte. Sonst steht der Tisch still.
+   * Turntable for spirograph, epicycles and Maurer rose: with 40 % the table turns at ±1/n RPM
+   * (n = 2..12, the period stays finite); with 30 % the mechanism also sits up
+   * to 40 % of its reach off the centre of rotation. Otherwise the table stands still.
    */
   static void randomTable(Params p, Random rnd, double reach) {
     JSONObject m = p.machine();
@@ -181,14 +181,14 @@ public class Randomizer {
     JSONObject src = new JSONObject();
     src.setString("generator", "randomizer-" + generator);
     p.json.setJSONObject("source", src);
-    p.setName("zufall");
+    p.setName("random");
     return p;
   }
 
   static int gcd(int a, int b) { while (b != 0) { int t = a % b; a = b; b = t; } return Math.abs(a); }
 
-  static final double TOLERANCE = 20;      // lokale Toleranz in randomizer()
-  static final double ARM_TOLERANCE = 2;   // globale Toleranz in fixrightarm2()
+  static final double TOLERANCE = 20;      // local tolerance in randomizer()
+  static final double ARM_TOLERANCE = 2;   // global tolerance in fixrightarm2()
 
   public static Params variantD(Params base, Random rnd) {
     Params p = base.copy();
@@ -243,13 +243,14 @@ public class Randomizer {
     JSONObject src = new JSONObject();
     src.setString("generator", "randomizer-D");
     p.json.setJSONObject("source", src);
-    p.setName("zufall");
+    p.setName("random");
     return p;
   }
 
   static double sign(Random rnd) { return rnd.nextDouble() < 0.5 ? -1 : 1; }
 
-  /** fixrightarm2() des Originals: rechten Arm 2 auf einen baubaren Bereich begrenzen. */
+  /** fixrightarm2() of the original: limit right arm 2 to a buildable range. */
+
   static double fixRightArm2(double d, double hdist, double larm1, double rarm1, double larm2) {
     double maxd = hdist - (larm1 + rarm1) + larm2 - ARM_TOLERANCE;
     double mind = larm2 - (hdist - (larm1 + rarm1)) + ARM_TOLERANCE;

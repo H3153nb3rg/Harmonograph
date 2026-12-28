@@ -1,19 +1,19 @@
 package harmonograph.core;
 
 /**
- * Epizykel (Fourier-Kreise): N verkettete Zeiger, Kreis k hat den Radius r_k,
- * dreht mit f_k Umdrehungen pro Minute und startet beim Winkel phi_k.
+ * Epicycles (Fourier circles): N chained pointers; circle k has radius r_k,
+ * turns at f_k revolutions per minute and starts at angle phi_k.
  *
- *   Stift(t) = Summe_k r_k * (cos(2 pi f_k t + phi_k), sin(2 pi f_k t + phi_k))
+ *   pen(t) = sum_k r_k * (cos(2 pi f_k t + phi_k), sin(2 pi f_k t + phi_k))
  *
- * Die Kurve ist geschlossen, wenn alle Frequenzverhältnisse rational sind;
- * sind alle f_k = 1 (mod s), hat das Bild s-zählige Drehsymmetrie.
- * Der Spirograph ist der Sonderfall mit zwei Kreisen ({@link Spirograph}).
+ * The curve is closed when all frequency ratios are rational;
+ * if all f_k = 1 (mod s), the picture has s-fold rotational symmetry.
+ * The spirograph is the special case with two circles ({@link Spirograph}).
  */
 public class Epicycles extends Generator {
   public double[] radius = new double[0], rpm = new double[0], phaseRad = new double[0];
 
-  /** Gelenke der letzten Berechnung in Koordinaten der Mechanik (vor Drehtisch): Mittelpunkt, Ende von Kreis 1, ..., Stift (je x,y). */
+  /** Joints of the last computation in mechanism coordinates (before the turntable): centre, end of circle 1, ..., pen (x,y each). */
   public double[] lastJoints = new double[2];
 
   public Epicycles() {}
@@ -43,7 +43,7 @@ public class Epicycles extends Generator {
       y += radius[k] * Math.sin(a);
       lastJoints[2 * k + 2] = x; lastJoints[2 * k + 3] = y;
     }
-    toCanvas(x, y, t, out); // Drehtisch (ohne Drehung und Versatz: unverändert)
+    toCanvas(x, y, t, out); // turntable (no rotation and no offset: unchanged)
     return true;
   }
 

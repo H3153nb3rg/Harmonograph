@@ -1,42 +1,42 @@
 package harmonograph.core;
 
 /**
- * Thomas-Attraktor (René Thomas, 1999), zyklisch symmetrisches System
+ * Thomas attractor (René Thomas, 1999), a cyclically symmetric system
  *
  *   dx/dτ = sin y − b·x,   dy/dτ = sin z − b·y,   dz/dτ = sin x − b·z.
  *
- * Für b um 0,2 ist die Bahn chaotisch und bleibt auf einem Gebilde mit
- * dreizähliger Symmetrie um die Raumdiagonale; kleines b lässt sie weiter
- * wandern, ab etwa b = 0,33 läuft sie in Grenzzyklen, ab b = 1 in einen Punkt.
+ * For b around 0.2 the orbit is chaotic and stays on a shape with
+ * threefold symmetry around the space diagonal; a small b lets it wander
+ * further, from about b = 0.33 it runs into limit cycles, from b = 1 into a point.
  *
- * Die Bahn wird einmal mit RK4 (feste Schrittweite H) bis zur Länge duration
- * (Zeiteinheiten τ des Systems) berechnet und dann mit kubischer
- * Hermite-Interpolation (Ableitungen aus dem System) abgelesen. StrictMath
- * statt Math macht das Ergebnis auf allen Plattformen gleich, was bei einem
- * chaotischen System sonst nicht gilt.
+ * The orbit is computed once with RK4 (fixed step H) up to the length duration
+ * (time units τ of the system) and then read with cubic
+ * Hermite interpolation (derivatives from the system). StrictMath
+ * instead of Math makes the result the same on all platforms, which for a
+ * chaotic system does not hold otherwise.
  *
- * Projektion: die Mitte des Quaders um die Bahn liegt in der Bildmitte; Blickrichtung aus Azimut und Höhe, dazu Rollen in der
- * Bildebene; spinRpm dreht den Blick während des Zeichnens um die z-Achse.
- * Zeit: speed Zeiteinheiten τ pro Minute.
+ * Projection: the centre of the box around the orbit lies in the image centre; view direction from azimuth and elevation, plus roll in the
+ * image plane; spinRpm turns the view around the z axis while drawing.
+ * Time: speed time units τ per minute.
  */
 public class Thomas extends Generator {
   public static final double H = 0.02;
   public static final double MAX_DURATION = 10000;
 
   public final double b, duration, scale, speed, azimuthDeg, elevationDeg, rollDeg, spinRpm;
-  private final double[] p; // x,y,z je Stützstelle
+  private final double[] p; // x,y,z per sample
   private final int count;
   private final double maxR3;
-  /** Mitte des Quaders um die Bahn: liegt in der Bildmitte (manche Bahnen bleiben auf einer Seite). */
+  /** Centre of the box around the orbit: lies in the image centre (some orbits stay on one side). */
   public final double cx, cy, cz;
 
-  /** Wie unten, ohne Vorlauf. */
+  /** As below, without lead-in. */
   public Thomas(double b, double x0, double y0, double z0, double duration, double scale, double speed,
                 double azimuthDeg, double elevationDeg, double rollDeg, double spinRpm) {
     this(b, x0, y0, z0, 0, duration, scale, speed, azimuthDeg, elevationDeg, rollDeg, spinRpm);
   }
 
-  /** skip: Vorlauf in Zeiteinheiten, der nicht gezeichnet wird (der Weg vom Startpunkt zum Attraktor). */
+  /** skip: lead-in in time units that is not drawn (the way from the start point to the attractor). */
   public Thomas(double b, double x0, double y0, double z0, double skip, double duration, double scale, double speed,
                 double azimuthDeg, double elevationDeg, double rollDeg, double spinRpm) {
     this.b = b;
@@ -78,7 +78,7 @@ public class Thomas extends Generator {
     out[o + 2] = StrictMath.sin(x) - b * z;
   }
 
-  /** Punkt der Bahn zur Systemzeit tau (0..duration) im Raum. */
+  /** Point of the orbit at system time tau (0..duration) in space. */
   public void point3(double tau, double[] out) {
     tau = Math.max(0, Math.min(duration, tau));
     int i = Math.min(count - 2, (int) (tau / H));
@@ -91,16 +91,16 @@ public class Thomas extends Generator {
     for (int j = 0; j < 3; j++) out[j] = h00 * p[a + j] + h10 * H * d0[j] + h01 * p[c + j] + h11 * H * d1[j];
   }
 
-  /** Raumpunkt (x,y,z), bezogen auf die Mitte (cx,cy,cz), auf die Bildebene zur Zeit t (Minuten), vor Drehtisch, in Weltkoordinaten. */
+  /** Space point (x,y,z), relative to the centre (cx,cy,cz), onto the image plane at time t (minutes), before the turntable, in world coordinates. */
   public void project(double x, double y, double z, double t, double[] out) {
     x -= cx; y -= cy; z -= cz;
     double az = Math.toRadians(azimuthDeg) + 2 * Math.PI * spinRpm * t, el = Math.toRadians(elevationDeg);
     double ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
-    // Bildachsen: u waagrecht, v senkrecht zur Blickrichtung (ce·ca, ce·sa, se)
+    // image axes: u horizontal, v perpendicular to the view direction (ce·ca, ce·sa, se)
     double u = -sa * x + ca * y;
     double v = -se * ca * x - se * sa * y + ce * z;
     double r = Math.toRadians(rollDeg), cr = Math.cos(r), sr = Math.sin(r);
-    // y nach unten: v nach oben zeigen lassen
+    // y points down: make v point up
     out[0] = scale * (cr * u - sr * v);
     out[1] = -scale * (sr * u + cr * v);
   }
@@ -117,7 +117,7 @@ public class Thomas extends Generator {
 
   @Override
   public double maxAbsRpm() {
-    // höchstens etwa 0,05 τ pro Schritt (die Bahn ist dort noch nahezu gerade)
+    // at most about 0.05 τ per step (the orbit is still nearly straight there)
     double m = Math.max(Math.abs(speed) / (0.05 * 256), Math.max(Math.abs(canvasRpm), Math.abs(spinRpm)));
     return m < 1e-9 ? 1 : m;
   }
