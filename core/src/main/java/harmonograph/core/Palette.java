@@ -1,8 +1,8 @@
 package harmonograph.core;
 
 /**
- * Farbpalette (Konzept Abschnitt 4): Farbstopps, Interpolation und Mapping.
- * Gemeinsamer Kern: das JSON-Format liest und schreibt die jeweilige Plattform.
+ * Colour palette (concept section 4): colour stops, interpolation and mapping.
+ * Shared core: each platform reads and writes the JSON format itself.
  *
  * JSON:
  * { "name": "...", "interpolation": "rgb|hsb|oklab",
@@ -11,15 +11,15 @@ package harmonograph.core;
  *   "cycles": 1, "mirror": false, "phase": 0,
  *   "variant": "original|hell|dunkel|pastell|analog|komplementaer|triadisch" }
  *
- * Die Variante wandelt die Farbstopps harmonisch ab (im OKLCh-Farbraum, Ton
- * und Sättigung bleiben stimmig). Exportierte Paletten enthalten die bereits
- * abgewandelten Stopps und kein "variant" mehr, damit nichts doppelt wirkt.
+ * The variant changes the colour stops harmoniously (in the OKLCh colour space,
+ * so hue and chroma stay consistent). Exported palettes contain the already
+ * changed stops and no "variant" any more, so nothing is applied twice.
  */
 public class Palette {
   public static final int LUT_SIZE = 1024;
   public static final String[] MAPPINGS = { "pathLength", "time", "angle", "radius", "speed", "curvature" };
   public static final String[] INTERPOLATIONS = { "rgb", "hsb", "oklab" };
-  /** Harmonische Abwandlungen einer Palette, siehe {@link #applyVariant(String)}. */
+  /** Harmonious variations of a palette, see {@link #applyVariant(String)}. */
   public static final String[] VARIANTS = { "original", "hell", "dunkel", "pastell", "analog", "komplementaer", "triadisch" };
 
   public String name = "palette";
@@ -29,12 +29,12 @@ public class Palette {
   public boolean mirror = false;
   public float[] pos, r, g, b, a;
 
-  /** Farbtabelle: LUT_SIZE Einträge, je r,g,b,a im Bereich 0..1 (sRGB). */
+  /** Colour table: LUT_SIZE entries, r,g,b,a each in the range 0..1 (sRGB). */
   public float[] lut;
 
   /**
-   * Farbstopps setzen und die Farbtabelle neu aufbauen. Farben als 0xRRGGBB,
-   * Deckkraft 0..1. Ohne Stopps wird die Palette einfarbig weiß.
+   * Set the colour stops and rebuild the colour table. Colours as 0xRRGGBB,
+   * opacity 0..1. Without stops the palette becomes plain white.
    */
   public void setStops(float[] stopPos, int[] rgb, float[] alpha) {
     int n = stopPos == null ? 0 : stopPos.length;
@@ -56,15 +56,15 @@ public class Palette {
   }
 
   /**
-   * Farbstopps harmonisch abwandeln und die Farbtabelle neu bauen. In OKLCh
-   * (Helligkeit L, Buntheit C, Farbton h):
-   *   hell          L' = 0.5 + 0.5 L   (dunkle Paletten wie "ink" auf schwarzem Grund)
-   *   dunkel        L' = 0.6 L         (für weißen Grund)
-   *   pastell       L' = 0.78 + 0.2 L, C' = 0.45 C
-   *   analog        h' = h + 30°
-   *   komplementaer h' = h + 180°
-   *   triadisch     h' = h + 120°
-   * Unbekannte Namen und "original" lassen die Palette unverändert.
+   * Change the colour stops harmoniously and rebuild the colour table. In OKLCh
+   * (lightness L, chroma C, hue h); the ids stay German for file compatibility:
+   *   hell          L' = 0.5 + 0.5 L   (lighter: dark palettes like "ink" on black)
+   *   dunkel        L' = 0.6 L         (darker: for a white background)
+   *   pastell       L' = 0.78 + 0.2 L, C' = 0.45 C   (pastel)
+   *   analog        h' = h + 30°       (analogous)
+   *   komplementaer h' = h + 180°      (complementary)
+   *   triadisch     h' = h + 120°      (triadic)
+   * Unknown names and "original" leave the palette unchanged.
    */
   public void applyVariant(String variant) {
     if (variant == null || variant.equals("original") || pos == null) return;
@@ -82,7 +82,7 @@ public class Palette {
       }
       float[] out = new float[4];
       fromOklab((float) L, (float) (C * Math.cos(h)), (float) (C * Math.sin(h)), out);
-      // auf 8 Bit runden: so ergibt der Export (#rrggbb) wieder exakt dieselbe Palette
+      // round to 8 bits: that way the export (#rrggbb) gives exactly the same palette again
       r[i] = Math.round(out[0] * 255) / 255f;
       g[i] = Math.round(out[1] * 255) / 255f;
       b[i] = Math.round(out[2] * 255) / 255f;
@@ -90,14 +90,14 @@ public class Palette {
     buildLut();
   }
 
-  /** Mittlere Helligkeit der Stopps (OKLab L, 0 = schwarz, 1 = weiß). */
+  /** Mean lightness of the stops (OKLab L, 0 = black, 1 = white). */
   public double meanLightness() {
     double s = 0;
     for (int i = 0; i < pos.length; i++) s += toOklab(r[i], g[i], b[i])[0];
     return pos.length == 0 ? 1 : s / pos.length;
   }
 
-  /** Farbe des Stopps i als "#rrggbb". */
+  /** Colour of stop i as "#rrggbb". */
   public String stopHex(int i) {
     return String.format("#%02x%02x%02x", Math.round(r[i] * 255), Math.round(g[i] * 255), Math.round(b[i] * 255));
   }
@@ -118,7 +118,7 @@ public class Palette {
     }
   }
 
-  /** Farbe an Position u (0..1) über die Stopps interpolieren. */
+  /** Interpolate the colour at position u (0..1) over the stops. */
   void sample(float u, float[] out) {
     int n = pos.length;
     if (u <= pos[0] || n == 1) { set(out, 0); return; }
@@ -147,7 +147,7 @@ public class Palette {
 
   void set(float[] out, int i) { out[0] = r[i]; out[1] = g[i]; out[2] = b[i]; out[3] = a[i]; }
 
-  /** Mapping-Wert (0..1, vor Wiederholung) auf einen LUT-Index abbilden. */
+  /** Map a mapping value (0..1, before repetition) to a LUT index. */
   public int index(double u) {
     double v = u * cycles + phase;
     v -= Math.floor(v);
@@ -156,7 +156,7 @@ public class Palette {
     return Math.max(0, Math.min(LUT_SIZE - 1, i));
   }
 
-  // ---- Farbräume ----
+  // ---- colour spaces ----
   static float[] rgbToHsb(float r, float g, float b) {
     float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
     float h = 0, s = max == 0 ? 0 : (max - min) / max, v = max;

@@ -7,9 +7,9 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 
 /**
- * Schlanker PNG-Writer für 16 Bit RGB (Konzept 6.1) und Leser für die
- * eingebetteten Metadaten. Schreibt die Chunks IHDR, sRGB, pHYs, tEXt, iTXt,
- * IDAT, IEND. Kommt ohne externe Bibliothek aus.
+ * Lean PNG writer for 16-bit RGB (concept 6.1) and reader for the embedded
+ * metadata. Writes the chunks IHDR, sRGB, pHYs, tEXt, iTXt, IDAT, IEND.
+ * Needs no external library.
  */
 public class PngIO {
   static final byte[] SIGNATURE = { (byte) 137, 80, 78, 71, 13, 10, 26, 10 };
@@ -23,8 +23,8 @@ public class PngIO {
       ByteArrayOutputStream ih = new ByteArrayOutputStream();
       DataOutputStream d = new DataOutputStream(ih);
       d.writeInt(img.w); d.writeInt(img.h);
-      d.writeByte(16); // Bit-Tiefe
-      d.writeByte(2);  // Farbtyp RGB
+      d.writeByte(16); // bit depth
+      d.writeByte(2);  // colour type RGB
       d.writeByte(0); d.writeByte(0); d.writeByte(0);
       chunk(os, "IHDR", ih.toByteArray());
 
@@ -46,16 +46,16 @@ public class PngIO {
       if (itxtKey != null) {
         ByteArrayOutputStream t = new ByteArrayOutputStream();
         t.write(itxtKey.getBytes(StandardCharsets.ISO_8859_1));
-        t.write(0); // Ende Keyword
-        t.write(0); // nicht komprimiert
-        t.write(0); // Methode
-        t.write(0); // Sprache leer
-        t.write(0); // übersetztes Keyword leer
+        t.write(0); // end of keyword
+        t.write(0); // not compressed
+        t.write(0); // method
+        t.write(0); // empty language
+        t.write(0); // empty translated keyword
         t.write(itxtValue.getBytes(StandardCharsets.UTF_8));
         chunk(os, "iTXt", t.toByteArray());
       }
 
-      // Bilddaten: Filter "Sub" pro Zeile, Deflate in IDAT-Blöcken
+      // image data: filter "Sub" per row, deflate in IDAT blocks
       ChunkStream idat = new ChunkStream(os, "IDAT", 1 << 20);
       Deflater def = new Deflater(6);
       try (DeflaterOutputStream z = new DeflaterOutputStream(idat, def, 1 << 16)) {
@@ -99,7 +99,7 @@ public class PngIO {
     d.flush();
   }
 
-  /** Puffert Daten und schreibt sie als Chunks fester Maximalgröße. */
+  /** Buffers data and writes it as chunks of a fixed maximum size. */
   static class ChunkStream extends OutputStream {
     final OutputStream os; final String type; final byte[] buf; int n;
     ChunkStream(OutputStream os, String type, int size) { this.os = os; this.type = type; this.buf = new byte[size]; }
@@ -117,21 +117,21 @@ public class PngIO {
       chunk(os, type, java.util.Arrays.copyOf(buf, n));
       n = 0;
     }
-    public void close() { /* Chunks werden über flushChunk geschrieben, Datei bleibt offen */ }
+    public void close() { /* chunks are written through flushChunk, the file stays open */ }
   }
 
-  /** Liest den Text eines iTXt- oder tEXt-Chunks mit dem Keyword, sonst null. */
+  /** Reads the text of an iTXt or tEXt chunk with the keyword, otherwise null. */
   public static String readText(File file, String keyword) throws IOException {
     try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
       byte[] sig = new byte[8];
       in.readFully(sig);
-      if (!java.util.Arrays.equals(sig, SIGNATURE)) throw new IOException("keine PNG-Datei");
+      if (!java.util.Arrays.equals(sig, SIGNATURE)) throw new IOException("not a PNG file");
       while (true) {
         int len = in.readInt();
         byte[] tb = new byte[4];
         in.readFully(tb);
         String type = new String(tb, StandardCharsets.US_ASCII);
-        if (type.equals("IDAT") || type.equals("IEND")) return null; // Metadaten stehen vorne
+        if (type.equals("IDAT") || type.equals("IEND")) return null; // metadata comes first
         byte[] data = new byte[len];
         in.readFully(data);
         in.readInt(); // CRC
@@ -143,9 +143,10 @@ public class PngIO {
           if (type.equals("tEXt")) return new String(data, z + 1, data.length - z - 1, StandardCharsets.ISO_8859_1);
           int p = z + 1;
           int compressed = data[p++];
-          p++; // Methode
-          while (data[p] != 0) p++; p++; // Sprache
-          while (data[p] != 0) p++; p++; // übersetztes Keyword
+          p++; // method
+          while (data[p] != 0) p++; p++; // language
+          while (data[p] != 0) p++; p++; // translated keyword
+
           byte[] body = java.util.Arrays.copyOfRange(data, p, data.length);
           if (compressed == 1) body = inflate(body);
           return new String(body, StandardCharsets.UTF_8);

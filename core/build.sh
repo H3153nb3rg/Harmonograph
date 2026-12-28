@@ -1,7 +1,7 @@
 #!/bin/sh
-# Baut den gemeinsamen Rechenkern, führt den Abgleichtest aus und legt
-# harmonograph-core.jar in den code-Ordner des Processing-Sketches.
-# Voraussetzung: JDK 8 oder neuer (javac, jar). Aufruf: sh core/build.sh
+# Builds the shared computing core, runs the regression tests and puts
+# harmonograph-core.jar into the code folder of the Processing sketch.
+# Requires JDK 8 or newer (javac, jar). Usage: sh core/build.sh
 set -e
 cd "$(dirname "$0")"
 OUT=build

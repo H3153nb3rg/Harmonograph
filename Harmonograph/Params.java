@@ -3,10 +3,10 @@ import processing.data.JSONArray;
 import processing.data.JSONObject;
 
 /**
- * Parameter eines Bildes (Konzept Abschnitt 7, Schema 1.0).
+ * Parameters of a picture (concept section 7, schema 1.0).
  *
- * Das JSON-Objekt ist das eigentliche Modell: unbekannte Felder bleiben beim
- * Laden und Speichern erhalten. Fehlende Abschnitte werden mit Standardwerten ergänzt.
+ * The JSON object is the actual model: unknown fields survive loading and
+ * saving. Missing sections are filled in with default values.
  */
 public class Params {
   public static final String SCHEMA_VERSION = "1.0";
@@ -38,17 +38,17 @@ public class Params {
   public JSONObject export() { return json.getJSONObject("export"); }
   public JSONObject video() { return json.getJSONObject("video"); }
 
-  /** Ergänzt fehlende Felder und migriert ältere Schemas. */
+  /** Fills in missing fields and migrates older schemas. */
   public void normalize() {
     String v = json.getString("schemaVersion", null);
     if (v == null) {
-      // Vor 1.0 gab es kein Schema: Datei als 1.0 behandeln.
+      // there was no schema before 1.0: treat the file as 1.0
       json.setString("schemaVersion", SCHEMA_VERSION);
     }
-    // Helligkeit gibt es nicht mehr (nur eine Kurve pro Bild): Deckkraft reicht.
+    // brightness no longer exists (one curve per picture): opacity is enough
     JSONObject oldPen = json.getJSONObject("pen");
     if (oldPen != null) oldPen.remove("brightnessIndex");
-    // Hier künftige Migrationen einhängen: if (v.equals("1.0")) { ...; v = "1.1"; }
+    // hook future migrations in here: if (v.equals("1.0")) { ...; v = "1.1"; }
     if (!json.hasKey("type")) json.setString("type", "harmonograph-preset");
     if (!json.hasKey("name")) json.setString("name", "ohne-name");
 
@@ -87,9 +87,9 @@ public class Params {
   }
 
   /**
-   * Fehlende Maschinenwerte des aktiven Modus ergänzen. Ein Harmonograph trägt
-   * kein "mode"-Feld (so bleiben alte Presets und Favoriten-Fingerabdrücke
-   * unverändert); andere Modi bekommen nur ihre eigenen Abschnitte.
+   * Fill in missing machine values of the active mode. A harmonograph has no
+   * "mode" field (so old presets and favourite fingerprints stay unchanged);
+   * other modes only get their own sections.
    */
   public static void normalizeMachine(JSONObject m) {
     String mode = CoreJson.mode(m);
@@ -98,7 +98,7 @@ public class Params {
       def(s, "ringTeeth", Modes.SPIRO_RING); def(s, "penDistance", Modes.SPIRO_PEN);
       JSONArray w = s.getJSONArray("wheels");
       if (w == null || w.size() == 0) {
-        // älteres Format mit einem Rad direkt im Abschnitt: in die Räderliste übernehmen
+        // older format with one wheel directly in the section: move it into the wheel list
         w = new JSONArray();
         w.append(wheel(s.getDouble("wheelTeeth", Modes.SPIRO_WHEEL), "epi".equals(s.getString("type", Modes.SPIRO_TYPE)),
           s.getDouble("speedRpm", Modes.SPIRO_RPM)));
@@ -175,9 +175,9 @@ public class Params {
     }
   }
 
-  // ---- Bequeme Zugriffe ----
+  // ---- convenience accessors ----
   public boolean blackBackground() { return !"white".equals(export().getString("background", "black")); }
-  /** SVG einfarbig: schwarzer Strich auf weißem Grund, unabhängig von Palette und Hintergrund. */
+  /** Single-colour SVG: black stroke on white, regardless of palette and background. */
   public boolean svgMono() { return export().getBoolean("svgMono", false); }
   public double marginRel() { return export().getDouble("marginRel", 0.05); }
   public double zoom() { return render().getDouble("zoom", 1); }
@@ -197,12 +197,13 @@ public class Params {
 
   public String toJSONString() { return json.toString(); }
 
-  /** Zahlenwert in einem Pfad wie "machine.leftHand.speedRpm" oder "machine.epicycles.circles.0.rpm" lesen. */
+  /** Read a number at a path like "machine.leftHand.speedRpm" or "machine.epicycles.circles.0.rpm". */
   public double get(String path) {
     return CoreJson.reader(json).num(path, 0);
   }
 
-  /** Zahlenwert in einem Pfad setzen (Zahlen im Pfad sind Array-Indizes). */
+  /** Set a number at a path (numbers in the path are array indices). */
+
   public void set(String path, double v) {
     String[] k = path.split("\\.");
     Object o = json;

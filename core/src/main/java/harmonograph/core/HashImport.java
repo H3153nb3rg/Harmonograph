@@ -1,12 +1,12 @@
 package harmonograph.core;
 
 /**
- * Hash-Teil einer htmlspirograph.com-URL lesen (gemeinsamer Kern).
+ * Read the hash part of an htmlspirograph.com URL (shared core).
  *
- * Feldzuordnung am Quelltext der Seite geprüft (updateHash/parseHash):
+ * Field mapping checked against the page source (updateHash/parseHash):
  * live, acceleration, colormode, cutpixels, brightness, Crota, HBx, HBy, Hdist,
- * Lrota, Larm1, Larm2, Rrota, Rarm1, Rarm2, Ext, handlrot, 0 (reserviert),
- * Hash-Version, Prüfsumme. Den Aufbau des Parameter-JSON übernimmt die Plattform.
+ * Lrota, Larm1, Larm2, Rrota, Rarm1, Rarm2, Ext, handlrot, 0 (reserved),
+ * hash version, checksum. The platform builds the parameter JSON.
  */
 public final class HashImport {
   private HashImport() {}
@@ -17,20 +17,20 @@ public final class HashImport {
     RIGHT_RPM = 12, RIGHT_ARM1 = 13, RIGHT_ARM2 = 14, RIGHT_EXT = 15,
     LEFT_OFFSET_DEG = 16, RESERVED = 17, HASH_VERSION = 18, CHECKSUM = 19;
 
-  /** Stift-Nummer im Hash (colormode des Originals) -> Stilname. */
+  /** Pen number in the hash (colormode of the original) -> style name. */
   public static final String[] PEN_STYLES = { "colored", "zebra", "yellow", "analogue", "rainbow" };
 
-  /** Nur den Hash-Teil (ohne "#") aus einer URL oder einem Hash holen. */
+  /** Get only the hash part (without "#") from a URL or a hash. */
   public static String hashPart(String urlOrHash) {
     String h = urlOrHash.trim();
     int i = h.indexOf('#');
     return i >= 0 ? h.substring(i + 1) : h;
   }
 
-  /** Zahlenwerte des Hashs; mindestens 17 Felder, sonst IllegalArgumentException. */
+  /** Numeric values of the hash; at least 17 fields, otherwise IllegalArgumentException. */
   public static double[] parse(String urlOrHash) {
     String[] parts = hashPart(urlOrHash).split(",");
-    if (parts.length < 17) throw new IllegalArgumentException("Erwarte 20 Zahlen im Hash, gefunden: " + parts.length);
+    if (parts.length < 17) throw new IllegalArgumentException("Expected 20 numbers in the hash, found: " + parts.length);
     double[] v = new double[parts.length];
     for (int k = 0; k < parts.length; k++) v[k] = Double.parseDouble(parts[k].trim());
     return v;
@@ -41,7 +41,7 @@ public final class HashImport {
     return PEN_STYLES[colormode];
   }
 
-  /** Maschine direkt aus den Hash-Werten (für Plattformen, die kein Preset-JSON brauchen). */
+  /** Machine directly from the hash values (for platforms that need no preset JSON). */
   public static Machine machine(double[] v) {
     Machine m = new Machine();
     m.canvasRpm = v[CANVAS_RPM];

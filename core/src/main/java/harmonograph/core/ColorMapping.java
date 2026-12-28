@@ -1,6 +1,6 @@
 package harmonograph.core;
 
-/** Steuergröße der Farbe, normiert auf 0..1 (Konzept Abschnitt 4). */
+/** Colour control value, normalised to 0..1 (concept section 4). */
 public final class ColorMapping {
   private ColorMapping() {}
 

@@ -7,8 +7,8 @@ import processing.data.JSONArray;
 import processing.data.JSONObject;
 
 /**
- * Presets und Paletten aus dem data-Ordner, Laden aus Dateien
- * (JSON, PNG, SVG) und Import von htmlspirograph-URLs.
+ * Presets and palettes from the data folder, loading from files
+ * (JSON, PNG, SVG) and import of htmlspirograph URLs.
  */
 public class Library {
   public final File presetDir, paletteDir;
@@ -34,7 +34,7 @@ public class Library {
         JSONObject o = JSONObject.parse(read(f));
         palettes.put(o.getString("name", f.getName().replaceAll("\\.json$", "")), o);
       } catch (Exception e) {
-        System.err.println("Palette nicht lesbar: " + f + ": " + e);
+        System.err.println("Palette not readable: " + f + ": " + e);
       }
     }
   }
@@ -44,24 +44,24 @@ public class Library {
 
   public Params loadPreset(String name) throws IOException {
     File f = presets.get(name);
-    if (f == null) throw new IOException("Preset nicht gefunden: " + name);
+    if (f == null) throw new IOException("Preset not found: " + name);
     return new Params(JSONObject.parse(read(f)));
   }
 
-  /** Parameter aus Preset-JSON, Sidecar-JSON, PNG oder SVG laden. */
+  /** Load parameters from a preset JSON, sidecar JSON, PNG or SVG. */
   public Params loadFile(File f) throws IOException {
     String n = f.getName().toLowerCase();
     String json;
     if (n.endsWith(".png")) json = PngIO.readText(f, PNG_KEY);
     else if (n.endsWith(".svg")) json = SvgWriter.readParams(f);
     else json = read(f);
-    if (json == null) throw new IOException("Keine Harmonograph-Parameter in " + f.getName());
+    if (json == null) throw new IOException("No Harmonograph parameters in " + f.getName());
     JSONObject o = JSONObject.parse(json);
-    o.remove("exportInfo"); // Sidecar: Exportinfos gehören nicht zu den Parametern
+    o.remove("exportInfo"); // sidecar: export info is not part of the parameters
     return new Params(o);
   }
 
-  /** Palette auflösen: Referenz aus der Bibliothek plus Überschreibungen aus pen.palette. */
+  /** Resolve the palette: reference from the library plus overrides from pen.palette. */
   public Palette resolvePalette(Params p) {
     JSONObject spec = p.pen().getJSONObject("palette");
     if (spec == null) spec = new JSONObject();
@@ -82,7 +82,7 @@ public class Library {
     return CoreJson.palette(base);
   }
 
-  /** Aufgelöste Palette inline in die Parameter schreiben (Export, Konzept 4). */
+  /** Write the resolved palette inline into the parameters (export, concept 4). */
   public static void embedPalette(Params p, Palette pal) {
     JSONObject old = p.pen().getJSONObject("palette");
     JSONObject o = CoreJson.toJSON(pal);
@@ -91,11 +91,11 @@ public class Library {
   }
 
   /**
-   * htmlspirograph-URL (oder nur der Hash) in Parameter umwandeln.
-   * Feldzuordnung am Quelltext der Seite geprüft (updateHash/parseHash):
+   * Convert an htmlspirograph URL (or just the hash) into parameters.
+   * Field mapping checked against the page source (updateHash/parseHash):
    * live, acceleration, colormode, cutpixels, brightness, Crota, HBx, HBy, Hdist,
-   * Lrota, Larm1, Larm2, Rrota, Rarm1, Rarm2, Ext, handlrot, 0 (reserviert),
-   * Hash-Version, Prüfsumme.
+   * Lrota, Larm1, Larm2, Rrota, Rarm1, Rarm2, Ext, handlrot, 0 (reserved),
+   * hash version, checksum.
    */
   public static Params fromHash(String urlOrHash, String name) {
     String h = HashImport.hashPart(urlOrHash);
@@ -132,7 +132,7 @@ public class Library {
     String styleName = HashImport.penStyle((int) v[HashImport.COLORMODE]);
     JSONObject pen = new JSONObject();
     pen.setString("style", styleName);
-    // Feld 5 (Helligkeit) wird nicht übernommen, es bleibt nur in rawHash.
+    // field 5 (brightness) is not used; it stays in rawHash only.
     JSONObject pal = new JSONObject();
     pal.setString("ref", "default-" + styleName);
     pen.setJSONObject("palette", pal);
@@ -144,7 +144,8 @@ public class Library {
     rd.setBoolean("cutOutsidePixels", v[3] != 0);
     o.setJSONObject("render", rd);
 
-    // Felder 18-20: reserviert (immer 0), Hash-Version (1), Prüfsumme
+    // fields 18-20: reserved (always 0), hash version (1), checksum
+
     if (v.length > 18) src.setInt("hashVersion", (int) v[18]);
     if (v.length > 19) src.setDouble("checksum", v[19]);
     return new Params(o);

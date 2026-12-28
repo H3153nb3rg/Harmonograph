@@ -1,10 +1,10 @@
 package harmonograph.core;
 /**
- * Läuft die Kurve mit adaptiver Schrittweite ab (Konzept Abschnitt 3, Punkt 6 und 7).
+ * Runs along the curve with an adaptive step size (concept section 3, points 6 and 7).
  *
- * Jeder Aufruf von next() liefert den nächsten Punkt in Weltkoordinaten samt
- * Attributen. Ein Segment ist höchstens maxSeg lang (Weltkoordinaten), sodass
- * die Kurve im Zielraster glatt bleibt.
+ * Each call of next() returns the next point in world coordinates with its
+ * attributes. A segment is at most maxSeg long (world coordinates), so that
+ * the curve stays smooth in the target raster.
  */
 public class PathTracer {
   final Generator m;
@@ -13,9 +13,9 @@ public class PathTracer {
   double dt;
   boolean started, done;
 
-  // Ausgabe des letzten next()
+  // output of the last next()
   public double x, y, t, len, speed, curvature;
-  /** true: Punkt ist mit dem vorigen verbunden (Segment zeichnen). */
+  /** true: the point is connected to the previous one (draw a segment). */
   public boolean connected;
   public long points, gaps;
 
@@ -28,7 +28,7 @@ public class PathTracer {
     this.m = m;
     this.T = period;
     this.maxSeg = maxSeg;
-    // höchstens 1/256 Umdrehung der schnellsten Achse pro Schritt
+    // at most 1/256 revolution of the fastest axis per step
     this.dtMax = 1.0 / (m.maxAbsRpm() * 256.0);
     this.dtMin = dtMax * 1e-7;
     this.dt = dtMax / 16;
@@ -53,11 +53,11 @@ public class PathTracer {
     while (true) {
       if (t >= T) { done = true; return false; }
       double tn = Math.min(t + step, T);
-      double nb = m.nextBreak(t); // Ecke (Maurer-Rose) genau treffen
+      double nb = m.nextBreak(t); // hit the corner (Maurer rose) exactly
       if (nb > t && nb < tn) tn = nb;
       boolean valid = m.penOnCanvas(tn, q);
       if (!valid) {
-        // mechanisch unmögliche Stellung: Stift abheben, weiterlaufen
+        // mechanically impossible position: lift the pen, keep going
         if (hasPrev) gaps++;
         hasPrev = false; hasDir = false;
         t = tn;
@@ -74,7 +74,7 @@ public class PathTracer {
       double dist = Math.sqrt(dx * dx + dy * dy);
       if (dist > maxSeg && step > dtMin) { step *= 0.5; continue; }
 
-      // Punkt annehmen
+      // accept the point
       double ux = 0, uy = 0;
       if (dist > 0) { ux = dx / dist; uy = dy / dist; }
       if (hasDir && dist > 0) {

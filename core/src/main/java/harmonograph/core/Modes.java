@@ -1,41 +1,41 @@
 package harmonograph.core;
 
 /**
- * Baut den passenden {@link Generator} aus dem machine-Abschnitt des
- * Parameter-JSON. Der Kern kennt kein JSON: Desktop (Processing-JSON) und
- * Android (org.json) reichen die Werte über {@link Reader} herein, damit beide
- * dieselben Standardwerte und dieselbe Auslegung benutzen.
+ * Builds the matching {@link Generator} from the machine section of the
+ * parameter JSON. The core knows no JSON: desktop (Processing JSON) and
+ * Android (org.json) pass the values in through {@link Reader}, so that both
+ * use the same defaults and the same interpretation.
  *
  * Schema (machine):
- *   "mode": "harmonograph" (Standard, Feld darf fehlen) | "spirograph" | "epicycles" | "maurer" | "thomas"
- *   alle Modi: canvasRotationRpm (Drehtisch, fehlt = 0)
- *   alle außer harmonograph zusätzlich: table{ offsetX, offsetY } (Mechanik neben der Drehmitte, fehlt = 0)
+ *   "mode": "harmonograph" (default, field may be missing) | "spirograph" | "epicycles" | "maurer" | "thomas"
+ *   all modes: canvasRotationRpm (turntable, missing = 0)
+ *   all except harmonograph also: table{ offsetX, offsetY } (mechanism next to the centre of rotation, missing = 0)
  *   harmonograph: canvasRotationRpm, base{...}, leftHand{...}, rightHand{...}
  *   spirograph:   spirograph{ ringTeeth, penDistance, wheels: [ { teeth, type: "hypo"|"epi", speedRpm }, ... ] }
- *                 (älteres Format mit einem Rad: type, wheelTeeth, speedRpm direkt im Abschnitt)
+ *                 (older format with one wheel: type, wheelTeeth, speedRpm directly in the section)
  *   epicycles:    epicycles{ circles: [ { radius, rpm, phaseDeg }, ... ] }
- *   thomas:       thomas{ b, start{ x, y, z }, skip (Vorlauf τ, ungezeichnet), duration (Zeiteinheiten τ), scale, speed (τ pro Minute),
+ *   thomas:       thomas{ b, start{ x, y, z }, skip (lead-in τ, not drawn), duration (time units τ), scale, speed (τ per minute),
  *                 azimuthDeg, elevationDeg, rollDeg, spinRpm }
- *   maurer:       maurer{ n, d (Grad je Schritt), radius, speedRpm (Durchläufe pro Minute), showRose (true/false) }
+ *   maurer:       maurer{ n, d (degrees per step), radius, speedRpm (passes per minute), showRose (true/false) }
  */
 public final class Modes {
   private Modes() {}
 
-  /** Zugriff auf Werte über Pfade relativ zu machine, z. B. "spirograph.ringTeeth" oder "epicycles.circles.2.rpm". */
+  /** Access to values through paths relative to machine, e.g. "spirograph.ringTeeth" or "epicycles.circles.2.rpm". */
   public interface Reader {
     double num(String path, double def);
     String str(String path, String def);
-    /** Länge des Arrays unter path, 0 wenn es fehlt. */
+    /** Length of the array at path, 0 if it is missing. */
     int size(String path);
-    /** Wahrheitswert; Zahlen ungleich 0 gelten als wahr. */
+    /** Boolean; numbers other than 0 count as true. */
     default boolean bool(String path, boolean def) { return num(path, def ? 1 : 0) != 0; }
   }
 
-  // Standardwerte neuer Modi (auch für die Ergänzung fehlender Felder)
+  // defaults of the newer modes (also used to fill in missing fields)
   public static final String SPIRO_TYPE = "hypo";
   public static final double SPIRO_RING = 105, SPIRO_WHEEL = 36, SPIRO_PEN = 30, SPIRO_RPM = 1;
   public static final double[][] EPI_CIRCLES = { { 200, 1, 0 }, { 70, -4, 0 }, { 30, 6, 90 } }; // radius, rpm, phaseDeg
-  /** Nur Schutz vor unsinnigen Dateien; in der Oberfläche ist die Anzahl frei. */
+  /** Only a guard against nonsensical files; in the UI the count is unlimited. */
   public static final int EPI_MAX_CIRCLES = 256;
   public static final int SPIRO_MAX_WHEELS = 64;
   public static final double THOMAS_B = 0.18, THOMAS_DURATION = 2000, THOMAS_SCALE = 60, THOMAS_SPEED = 100,
@@ -77,9 +77,9 @@ public final class Modes {
   }
 
   /**
-   * Spirograph: Räderkette aus spirograph.wheels (je teeth, type, speedRpm).
-   * Ältere Dateien mit nur einem Rad (type, wheelTeeth, speedRpm direkt im
-   * Abschnitt) werden wie eine Kette mit diesem einen Rad gelesen.
+   * Spirograph: wheel chain from spirograph.wheels (teeth, type, speedRpm each).
+   * Older files with just one wheel (type, wheelTeeth, speedRpm directly in the
+   * section) are read as a chain with this one wheel.
    */
   public static Spirograph spirograph(Reader m) {
     double ring = m.num("spirograph.ringTeeth", SPIRO_RING), pen = m.num("spirograph.penDistance", SPIRO_PEN);

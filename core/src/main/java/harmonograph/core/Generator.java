@@ -1,33 +1,33 @@
 package harmonograph.core;
 
 /**
- * Gemeinsame Schnittstelle aller Kurvenerzeuger (Modi): Harmonograph
- * ({@link Machine}), Epizykel ({@link Epicycles}), Spirograph
- * ({@link Spirograph}), Maurer-Rose ({@link Maurer}) und Thomas-Attraktor ({@link Thomas}). PathTracer, Analysis, Vorschau, PNG, SVG und Video
- * arbeiten nur mit dieser Schnittstelle.
+ * Common interface of all curve generators (modes): harmonograph
+ * ({@link Machine}), epicycles ({@link Epicycles}), spirograph
+ * ({@link Spirograph}), Maurer rose ({@link Maurer}) and Thomas attractor ({@link Thomas}). PathTracer, Analysis, preview, PNG, SVG and video
+ * work with this interface only.
  *
- * Koordinaten wie im Harmonographen: Ursprung = Drehmitte der Zeichenfläche,
- * y nach unten, Zeit t in Minuten, Drehzahlen in Umdrehungen pro Minute.
+ * Coordinates as in the harmonograph: origin = centre of rotation of the drawing surface,
+ * y points down, time t in minutes, speeds in revolutions per minute.
  */
 public abstract class Generator {
-  /** Modusnamen im Parameter-JSON (machine.mode); fehlt das Feld, gilt "harmonograph". */
+  /** Mode names in the parameter JSON (machine.mode); without the field, "harmonograph" applies. */
   public static final String HARMONOGRAPH = "harmonograph", SPIROGRAPH = "spirograph", EPICYCLES = "epicycles",
     MAURER = "maurer", THOMAS = "thomas";
   public static final String[] MODES = { HARMONOGRAPH, SPIROGRAPH, EPICYCLES, MAURER, THOMAS };
 
   /**
-   * Drehtisch (Rotary): Die Zeichenfläche dreht mit canvasRpm um ihre Mitte,
-   * die zugleich Bildmitte ist. Die Mechanik steht um (tableOffsetX,
-   * tableOffsetY) neben dieser Drehmitte. Der Harmonograph nutzt nur canvasRpm;
-   * seine Lage zur Drehmitte bestimmt dort die Basis (offsetX/offsetY).
+   * Turntable (rotary): the drawing surface turns at canvasRpm around its centre,
+   * which is also the image centre. The mechanism stands at (tableOffsetX,
+   * tableOffsetY) next to this centre of rotation. The harmonograph uses canvasRpm only;
+   * there its base (offsetX/offsetY) sets the position relative to the centre of rotation.
    */
   public double canvasRpm, tableOffsetX, tableOffsetY;
-  /** Drehwinkel der Zeichenfläche bei der letzten Berechnung (Radiant). */
+  /** Rotation angle of the drawing surface at the last computation (radians). */
   public double lastCanvasAngle;
 
   /**
-   * Punkt (x, y) der Mechanik zur Zeit t in Koordinaten der Zeichenfläche:
-   * verschieben um den Tisch-Versatz, dann wie im Original um +phiC drehen.
+   * Point (x, y) of the mechanism at time t in drawing-surface coordinates:
+   * shift by the table offset, then rotate by +phiC as in the original.
    */
   public void toCanvas(double x, double y, double t, double[] out) {
     x += tableOffsetX;
@@ -40,42 +40,42 @@ public abstract class Generator {
     out[1] = x * s + y * c;
   }
 
-  /** Abstand des Tisch-Versatzes von der Drehmitte (für reach()). */
+  /** Distance of the table offset from the centre of rotation (for reach()). */
   protected double tableReach() { return Math.hypot(tableOffsetX, tableOffsetY); }
 
   /**
-   * Stiftposition auf der Zeichenfläche zur Zeit t.
-   * @return false, wenn die Stellung mechanisch unmöglich ist (Stift abheben)
+   * Pen position on the drawing surface at time t.
+   * @return false if the position is mechanically impossible (lift the pen)
    */
   public abstract boolean penOnCanvas(double t, double[] out);
 
   /**
-   * Nächste Ecke des Pfads nach der Zeit t (echt größer als t), an der der
-   * PathTracer einen Punkt setzen muss, damit sie nicht abgerundet wird.
-   * Glatte Kurven haben keine: Standard +unendlich.
+   * Next corner of the path after time t (strictly greater than t) where the
+   * PathTracer must place a point so that the corner is not rounded off.
+   * Smooth curves have none: default +infinity.
    */
   public double nextBreak(double t) { return Double.POSITIVE_INFINITY; }
 
-  /** Größter Betrag der Drehzahlen (für die Schrittweite). */
+  /** Largest absolute speed (for the step size). */
   public abstract double maxAbsRpm();
 
-  /** Periode in Minuten oder maxMinutes, wenn es keine kurze gemeinsame Periode gibt. */
+  /** Period in minutes, or maxMinutes if there is no short common period. */
   public abstract double period(double maxMinutes);
 
-  /** Grobe obere Schranke des Abstands vom Ursprung (nur für die Schrittweite der Analyse). */
+  /** Rough upper bound of the distance from the origin (only for the analysis step size). */
   public abstract double reach();
 
   /**
-   * Gemeinsame Periode mehrerer Drehzahlen: kgV der Einzelperioden 1/|n|
-   * (Drehzahlen rational genähert). Drehzahl 0 zählt nicht.
+   * Common period of several speeds: LCM of the single periods 1/|n|
+   * (speeds approximated rationally). Speed 0 does not count.
    */
   public static double periodOf(double[] rpms, double maxMinutes) {
-    long num = 0, den = 0; // Periode = num/den
+    long num = 0, den = 0; // period = num/den
     for (double n : rpms) {
       if (Math.abs(n) < 1e-9) continue;
       long[] pq = rational(Math.abs(n), 1e-6, 100000);
       if (pq == null) return maxMinutes;
-      // Periode von n = p/q ist q/p
+      // period of n = p/q is q/p
       long pn = pq[1], pd = pq[0];
       if (num == 0) { num = pn; den = pd; }
       else {
@@ -84,7 +84,7 @@ public abstract class Generator {
         if (num <= 0 || num > 1_000_000_000L) return maxMinutes;
       }
     }
-    if (num == 0) return 1; // alles steht still
+    if (num == 0) return 1; // everything stands still
     double T = (double) num / den;
     return Math.min(T, maxMinutes);
   }
@@ -92,7 +92,7 @@ public abstract class Generator {
   static long gcd(long a, long b) { while (b != 0) { long t = a % b; a = b; b = t; } return Math.abs(a); }
   static long lcm(long a, long b) { return a / gcd(a, b) * b; }
 
-  /** Kettenbruch-Näherung x ≈ p/q mit relativer Toleranz. */
+  /** Continued-fraction approximation x ≈ p/q with relative tolerance. */
   static long[] rational(double x, double tol, long maxDen) {
     long p0 = 0, q0 = 1, p1 = 1, q1 = 0;
     double v = x;

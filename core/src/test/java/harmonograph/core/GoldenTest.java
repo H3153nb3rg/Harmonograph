@@ -5,16 +5,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Abgleichtest des Rechenkerns gegen Referenzwerte für alle Galerie-Presets.
+ * Regression test of the computing core against reference values for all gallery presets.
  *
- * golden.txt: je Preset eine Zeile
- *   name | hash | period gaps | maxRadius totalLength | x0 y0 x1 y1 ... (Stiftpositionen)
- * Die Periode und die Zahl der Lücken müssen exakt stimmen, Längen und Punkte
- * bis auf eine kleine relative Toleranz (Math.sin/cos dürfen sich je nach
- * Plattform in der letzten Stelle unterscheiden, etwa Desktop-JVM und Android).
+ * golden.txt: one line per preset
+ *   name | hash | period gaps | maxRadius totalLength | x0 y0 x1 y1 ... (pen positions)
+ * Period and gap count must match exactly, lengths and points up to a small
+ * relative tolerance (Math.sin/cos may differ in the last digit between
+ * platforms, e.g. desktop JVM and Android).
  *
- * Aufruf: GoldenTest golden.txt            (prüfen)
- *         GoldenTest --generate hashes.txt  (Referenz aus "name hash"-Zeilen erzeugen)
+ * Usage: GoldenTest golden.txt            (check)
+ *        GoldenTest --generate hashes.txt  (create the reference from "name hash" lines)
  */
 public class GoldenTest {
   static final int SAMPLES = 64;
@@ -30,9 +30,9 @@ public class GoldenTest {
       String result = compute(f[1].trim());
       String err = compare(f, result.split("\\|"));
       n++;
-      if (err != null) { fail++; System.out.println("FEHLER " + name + ": " + err); }
+      if (err != null) { fail++; System.out.println("FAILED " + name + ": " + err); }
     }
-    System.out.println("Abgleich: " + (n - fail) + " von " + n + " Presets stimmen");
+    System.out.println("Regression: " + (n - fail) + " of " + n + " presets match");
     if (n == 0 || fail > 0) System.exit(1);
   }
 
@@ -44,7 +44,7 @@ public class GoldenTest {
     }
   }
 
-  /** "period gaps | maxRadius totalLength | Punkte" für einen Hash. */
+  /** "period gaps | maxRadius totalLength | points" for a hash. */
   static String compute(String hash) {
     Machine m = HashImport.machine(HashImport.parse(hash));
     Analysis a = Analysis.of(m, MAX_MINUTES);
@@ -61,11 +61,11 @@ public class GoldenTest {
   }
 
   static String compare(String[] exp, String[] got) {
-    if (!exp[2].trim().equals(got[0].trim())) return "Periode/Lücken " + exp[2].trim() + " != " + got[0].trim();
+    if (!exp[2].trim().equals(got[0].trim())) return "Period/gaps " + exp[2].trim() + " != " + got[0].trim();
     String e = close(exp[3], got[1], a -> 0);
-    if (e != null) return "Radius/Länge " + e;
+    if (e != null) return "Radius/length " + e;
     e = close(exp[4], got[2], a -> 1);
-    if (e != null) return "Punkte " + e;
+    if (e != null) return "Points " + e;
     return null;
   }
 
@@ -73,16 +73,17 @@ public class GoldenTest {
 
   static String close(String exp, String got, Scale minScale) {
     String[] a = exp.trim().split(" "), b = got.trim().split(" ");
-    if (a.length != b.length) return "Anzahl " + a.length + " != " + b.length;
+    if (a.length != b.length) return "Count "
+ + a.length + " != " + b.length;
     double ref = 1;
     for (String s : a) if (!s.equals("NaN")) ref = Math.max(ref, Math.abs(Double.parseDouble(s)));
     for (int i = 0; i < a.length; i++) {
       if (a[i].equals("NaN") || b[i].equals("NaN")) {
-        if (!a[i].equals(b[i])) return "Wert " + i + ": " + a[i] + " != " + b[i];
+        if (!a[i].equals(b[i])) return "Value " + i + ": " + a[i] + " != " + b[i];
         continue;
       }
       double x = Double.parseDouble(a[i]), y = Double.parseDouble(b[i]);
-      if (Math.abs(x - y) > TOL * ref) return "Wert " + i + ": " + x + " != " + y;
+      if (Math.abs(x - y) > TOL * ref) return "Value " + i + ": " + x + " != " + y;
     }
     return null;
   }
